@@ -264,11 +264,11 @@ function renderCaseStudies(): string {
         </details>
         <details>
           <summary>Boneh–Venkatesan / Howgrave-Graham &amp; Smart / Nguyen–Shparlinski (1996–2003) — the lattice framing</summary>
-          <p>Boneh and Venkatesan introduced the <em>Hidden Number Problem</em> in 1996 and showed it is solvable by lattice reduction from roughly <code>√(log₂ n)</code> known bits per sample. Howgrave-Graham and Smart (2001) applied that framing to DSA/ECDSA nonce leakage: each biased signature contributes one linear congruence over ℤ/nℤ, and stacking enough of them builds a lattice whose shortest vector encodes the secret key. Nguyen and Shparlinski then proved it rigorously — about <code>√(log₂ n)</code> known nonce bits per signature (≈ 16 bits on a 256-bit curve), across a number of signatures linear in <code>log₂ n</code>, suffices for polynomial-time key recovery; in practice implementations have fallen to far fewer bits than that. This is the direct theoretical basis for the attack demonstrated in this lab.</p>
+          <p>Boneh and Venkatesan introduced the <em>Hidden Number Problem</em> in a Diffie–Hellman setting. <a href="https://doi.org/10.1023/A:1011214926272">Howgrave-Graham and Smart</a> studied partially known nonces in DSA. <a href="https://doi.org/10.1023/A:1025436905711">Nguyen and Shparlinski</a> analyzed ECDSA under stated hash and nonce-distribution assumptions, with known consecutive nonce bits and a signature count at most linear in the order's bit length. Their result is asymptotic. The gauge models this classroom setup with its specific leakage model, sample budget and reducer.</p>
         </details>
         <details>
           <summary>Minerva (2019) — smart-card timing leak</summary>
-          <p>Researchers at Masaryk University discovered that several ECDSA implementations — the Athena IDProtect smart card (FIPS 140-2 certified) plus the libgcrypt, MatrixSSL, wolfSSL, Crypto++ and SunEC/OpenJDK libraries — used scalar multiplication routines whose execution time depended on the bit-length of the nonce <code>k</code>. Measuring response times over a local USB or contactless reader was enough to recover the top few bits of <code>k</code> for each signature. Roughly 2,100 timed signatures from the card gave the Hidden Number Problem lattice enough constraints to recover the long-term secp256r1 private key. Cards from Infineon, NXP JCOP and G&amp;D, and the YubiKey HSM 2, were tested and found not to leak.</p>
+          <p><a href="https://doi.org/10.13154/tches.v2020.i4.281-308">Jančár and colleagues</a> found that signing time in the affected smart card and libraries depended on the nonce's bit length. Timing gave indirect, noisy evidence about that length. The paper reports recovery in one smart-card experiment using roughly 2,100 observations. This lab supplies known bits directly, so its gauge does not estimate the measurements needed for Minerva.</p>
         </details>
         <details>
           <summary>TPM-FAIL (2019) — Intel fTPM and STMicro leaking nonce bits</summary>
@@ -287,11 +287,11 @@ function renderCaseStudies(): string {
 function renderTimeline(): string {
   const entries = [
     ['1996', 'Boneh and Venkatesan introduce the Hidden Number Problem.'],
-    ['2001', 'Howgrave-Graham and Smart formalize the lattice angle.'],
-    ['2003', 'Nguyen-Shparlinski publish the reduction used here.'],
+    ['2001', 'Howgrave-Graham and Smart study partial nonce knowledge in DSA.'],
+    ['2003', 'Nguyen and Shparlinski analyze partial nonce knowledge in ECDSA.'],
     ['2010', 'Sony PS3 reveals catastrophic nonce reuse.'],
     ['2013', 'Android SecureRandom failures drain Bitcoin wallets.'],
-    ['2019', 'Minerva extracts nonce bits from smart cards.'],
+    ['2019–2020', 'Minerva documents timing leakage related to nonce bit length.'],
     ['2019', 'TPM-FAIL lands against vendor TPM stacks.'],
     ['2024', 'KyberSlash shows the same implementation class survives PQC.'],
     ['2026', 'OpenSSL discloses conditional EC nonce timing leakage.'],
@@ -332,7 +332,7 @@ function renderCrossReferences(): string {
       <div class="card-grid">
         ${cards
           .map(([title, url, text]) => {
-            return `<a class="link-card" href="${url}" target="_blank" rel="noreferrer" aria-label="${title} (opens in a new tab)"><strong>${title}</strong><span>${text}</span></a>`;
+            return `<a class="link-card" href="${url}" target="_blank" rel="noreferrer"><strong>${title}</strong> <span>${text}</span> <span class="visually-hidden">(opens in a new tab)</span></a>`;
           })
           .join('')}
       </div>

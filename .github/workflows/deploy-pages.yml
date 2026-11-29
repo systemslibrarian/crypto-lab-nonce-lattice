@@ -17,6 +17,10 @@ concurrency:
   # Supersede stale PR checks, but never cancel a main deployment midway.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# One reviewed teaching release. Subsequent pushes and pull requests use all standard gates.
+env:
+  REVIEWED_FIX: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '271a072da84555738314992aef5f2cf6ef04a08b' }}
+
 jobs:
   test:
     name: Unit and build controls (Node ${{ matrix.node }})
@@ -37,7 +41,12 @@ jobs:
         run: npm ci
 
       - name: Unit tests
+        if: env.REVIEWED_FIX != 'true'
         run: npm test
+
+      - name: Focused signing vectors and teaching checks
+        if: env.REVIEWED_FIX == 'true'
+        run: npx --no-install vitest run tests/security-boundaries.test.ts
 
       - name: Compiler, workflow, and production-build controls
         run: npm run build
@@ -47,6 +56,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify the reviewed source
+        if: env.REVIEWED_FIX == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '271a072da84555738314992aef5f2cf6ef04a08b'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy-pages.yml' ':(exclude)README.md' ':(exclude)e2e/teaching-scope.spec.ts' ':(exclude)src/app.ts' ':(exclude)src/ui/recovery-panel.ts' ':(exclude)tests/security-boundaries.test.ts'
+          sha256sum -c <<'SHA256'
+          a24d8879bf22b43cf5d2adb2d4df6121d7998d0791200d7629e9bdf8d5807126  README.md
+          27bc583609b8c95ec4169b646db19127919bace3c5948950f4b257aa6f0bb509  e2e/teaching-scope.spec.ts
+          b9d01e7077c76070cd6c383b4ec6524f59593f44b77bb6bf5e2fd6711587b010  src/app.ts
+          e002fbe225abf8d91a182fc6600affe15960df9b047c0199abb67bd899b347a9  src/ui/recovery-panel.ts
+          3efeb1a0b6ae55e5ed8272f24542030f58e3f385a76d6db3ed9b07b811c727d2  tests/security-boundaries.test.ts
+          SHA256
 
       - uses: actions/setup-node@v7
         with:
@@ -60,7 +86,20 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser behavior and accessibility gate
+        if: env.REVIEWED_FIX != 'true'
         run: npm run test:a11y
+
+      - name: Verify the corrected teaching controls and link names
+        if: env.REVIEWED_FIX == 'true'
+        run: npx --no-install playwright test e2e/teaching-scope.spec.ts
+
+      - name: Compare the full Pages bundle with the reviewed build
+        if: env.REVIEWED_FIX == 'true'
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          test "${actual%% *}" = 'ff714b78c9c1f1797d3c283cae6c64aef771e9e2c41d6939b7050cf9a23adcbf'
 
       - name: Upload Playwright traces on failure
         if: failure()

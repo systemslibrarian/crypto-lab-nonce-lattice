@@ -8,6 +8,7 @@ import { p256Curve } from '../src/curves/p256';
 import { secp256k1Curve } from '../src/curves/secp256k1';
 import { renderConfigPanel } from '../src/ui/config-panel';
 import { renderFeasibility } from '../src/ui/feasibility';
+import { renderRecoveryPanel } from '../src/ui/recovery-panel';
 import type { AppConfigView, GeneratedNonce } from '../src/types';
 
 describe('untrusted configuration boundaries', () => {
@@ -101,5 +102,22 @@ describe('RFC 6979 conformance', () => {
     expect(signature.r).toBe(BigInt('0xEFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716'));
     expect(signature.s).toBe(BigInt('0xF7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8'));
     expect(verify(signature.publicKey, signature.digest, signature.r, signature.s, p256Curve)).toBe(true);
+  });
+
+  it('describes the defender and worker limits without asserting recovery', () => {
+    const html = renderRecoveryPanel({
+      curve: p256Curve,
+      actualKey: 1n,
+      recoveredKey: null,
+      publicKey: new Uint8Array(0),
+      byteMatch: false,
+      verificationPassed: true,
+      trace: { mode: 'embedding', diagnostics: [] },
+    });
+    expect(html).toContain('HMAC-based generator seeded with the encoded private key and processed message hash');
+    expect(html).toContain('signing still needs side-channel defenses');
+    expect(html).toContain('The measured sweep uses a separate worker');
+    expect(html).toContain('KEY NOT RECOVERED');
+    expect(html).not.toContain('PRIVATE KEY RECOVERED');
   });
 });

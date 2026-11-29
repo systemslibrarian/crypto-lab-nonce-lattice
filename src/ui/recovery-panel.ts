@@ -112,7 +112,7 @@ export function renderRecoveryPanel(data: RecoveryPanelData): string {
             <ul>
               <li>The signer and attacker share one tab, even though a real attacker only sees public artifacts.</li>
               <li>Nonce bias is injected deliberately so the reduction can be inspected on demand.</li>
-              <li>LLL stays on the main thread and the signature count is bounded for responsiveness.</li>
+              <li>The normal analysis runs in a background worker. The measured sweep uses a separate worker. A compatibility fallback can run ordinary analysis on the main thread. Signature counts are bounded for responsiveness.</li>
             </ul>
             <p><strong>Not included:</strong></p>
             <ul>
@@ -124,8 +124,8 @@ export function renderRecoveryPanel(data: RecoveryPanelData): string {
           <p class="eyebrow">Educational Insight</p>
           <h2>Why this works</h2>
           <p>ECDSA signs with <code>s = k⁻¹(h + rd)</code>, so every signature gives one equation linking the nonce and the secret key. The moment a few bits of k are known, the congruence collapses into a bounded hidden number problem where lattice reduction can isolate the missing scalar.</p>
-          <p>RFC 6979 removes that moving part by deriving k from <code>HMAC(d, m)</code>, so nonce quality no longer depends on ambient randomness. The nonce-generation question shifts from fresh randomness to correct derivation; the whole signing operation still needs side-channel defenses. <a href="https://www.rfc-editor.org/rfc/rfc6979.html#section-4">RFC 6979 §4</a> explicitly warns that determinism can assist some side-channel attacks.</p>
-          <p>Timing, cache, power, and EM leakage all terminate in the same place: they leak a few bits of k. The lattice stage shown here is the final step that turns partial nonce information into the signing key.</p>
+          <p><a href="https://www.rfc-editor.org/rfc/rfc6979.html#section-3.2">RFC 6979 §3.2</a> derives <code>k</code> using an HMAC-based generator seeded with the encoded private key and processed message hash. This removes the need for fresh randomness at signing time. Key generation still needs good randomness. <a href="https://www.rfc-editor.org/rfc/rfc6979.html#section-4">RFC 6979 §4</a> warns that signing still needs side-channel defenses.</p>
+          <p>Timing, cache, power and electromagnetic observations can provide noisy or indirect information about a nonce. The kind of information depends on the implementation and measurement. This lesson supplies known bits directly.</p>
         </article>
       </div>
     </section>
