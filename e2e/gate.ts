@@ -137,9 +137,29 @@ export async function expectNoHorizontalOverflow(page: Page, label: string): Pro
     // exactly what happened here: the 980px comparison table was reported while
     // the real overflow was 15px of something else entirely.
     const clipped = (el: Element): boolean => {
+      // An absolutely positioned box is clipped by its CONTAINING BLOCK, not by
+      // the nearest scroller, so skip ancestors that do not establish one.
+      const pos = getComputedStyle(el).position;
+      if (pos === 'fixed') return false;
+      let needPositioned = pos === 'absolute';
       let n = el.parentElement;
       while (n && n !== doc) {
-        const ox = getComputedStyle(n).overflowX;
+        const style = getComputedStyle(n);
+        if (needPositioned) {
+          if (
+            style.position === 'static' &&
+            style.transform === 'none' &&
+            style.filter === 'none' &&
+            style.perspective === 'none' &&
+            !style.contain.includes('paint') &&
+            !style.contain.includes('layout')
+          ) {
+            n = n.parentElement;
+            continue;
+          }
+          needPositioned = false;
+        }
+        const ox = style.overflowX;
         if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') return true;
         n = n.parentElement;
       }
