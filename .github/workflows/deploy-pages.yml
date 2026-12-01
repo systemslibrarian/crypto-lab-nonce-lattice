@@ -30,12 +30,17 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: No reviewed-release bypass in any workflow
-        # Fleet rule, 2026-11-30. A one-time "reviewed release" path swapped the
-        # ordinary gate for a narrower substitute, so a green Pages run proved
-        # nothing about the unit, accessibility or mutation suites. The pins
-        # self-expire; the code paths did not, and 41 labs regained one within
-        # hours of being cleaned. The bracket in each pattern stops this step
-        # matching its own source.
+        # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
+        # "reviewed release" path swapped the ordinary gate for a narrower
+        # substitute, so a green Pages run proved nothing about the unit,
+        # accessibility or mutation suites. This step greps the CHECKOUT, which is
+        # the point of putting it here: the sweep that removed those paths greped
+        # working trees last fetched eleven days earlier, so it read 41 labs as
+        # clean whose pins were already upstream and left 19 more carrying a live
+        # bypass on main. An earlier version of this comment blamed the publisher
+        # for re-adding them within hours; that was this sweep's own stale-clone
+        # error, not a re-add. The bracket in each pattern stops this step matching
+        # its own source.
         run: |
           set -euo pipefail
           if grep -rInE '[R]EVIEWED_FIX|[R]EVIEWED_PRESENTATION|[c]lassroom_release' .github/workflows; then
