@@ -199,9 +199,11 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
       : config.leakMode === 'lsb'
         ? `In this run, the attacker is assumed to know the bottom ${config.leakedBits} bits of each nonce k. The code rescales each signature equation so the unknown part is centered and bounded before lattice construction.`
         : config.leakMode === 'fixed-prefix'
-          ? `In this run, each nonce shares a fixed high-bit prefix and differs only in the tail. That gives repeated structure across signatures and creates the bounded variables needed for key recovery.`
+          ? config.fixedPrefixVariant === 'constant-nonce'
+            ? 'The fully constant variant reuses the entire nonce. This is a reuse case.'
+            : 'The random-tail variant gives each nonce the same high-bit prefix. The tail is sampled afresh.'
           : config.leakMode === 'fixed-constant'
-            ? 'This run is a nonce-reuse case. If two signatures share the same r, the secret key can be solved algebraically without lattice reduction.'
+            ? 'This preset reuses the same nonce on different messages. The demo checks recovery by algebra in this mode.'
             : 'This run uses RFC 6979 deterministic nonces and supplies no nonce bits to the attacker, so this modeled lattice attack should not recover the key. RFC 6979 prevents RNG-driven bias and reuse; it does not by itself stop an implementation side channel from leaking the deterministic nonce.';
 
   const statusExplanation = analysis
@@ -599,7 +601,7 @@ function renderApp(state: AppState): string {
           <div class="cl-hero-main">
             <h1 class="cl-hero-title">Nonce Lattice</h1>
             <p class="cl-hero-sub">ECDSA · Hidden Number Problem · LLL</p>
-            <p class="cl-hero-desc">Signs messages with biased or reused ECDSA nonces, then rebuilds those signatures as a lattice and runs LLL to recover the signer's private key in your browser.</p>
+            <p class="cl-hero-desc">See how leaked ECDSA nonce bits create a lattice problem. The separate nonce-reuse mode illustrates what can happen if the signer uses the same nonce on different messages.</p>
           </div>
           <aside class="cl-hero-why" aria-label="Why it matters">
             <span class="cl-hero-why-label">WHY IT MATTERS</span>

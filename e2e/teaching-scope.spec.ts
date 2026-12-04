@@ -17,6 +17,28 @@ test('history, live model controls, and related links preserve their scope', asy
   await expect(page.locator('.feasibility-plot-wrap')).toHaveAccessibleName(/5 leaked bits/);
   await expect(page.locator('.recovery-banner')).toHaveCount(0);
 
+  await page.getByLabel('Signature Count').fill('12');
+  await page.getByLabel('Leak Size (bits)').fill('22');
+  await expect(page.locator('.feasibility-badge')).toHaveText('MARGINAL');
+  await expect(page.locator('.feasibility-region')).toContainText('Neither curve establishes');
+  for (const mode of ['rfc6979', 'fixed-constant']) {
+    await page.locator('select[name="leakMode"]').selectOption(mode);
+    await expect(page.locator('.feasibility-badge')).toHaveCount(0);
+    await expect(page.locator('.feasibility-svg .marker')).toHaveCount(0);
+    await expect(page.locator('.feasibility-plot-wrap')).toHaveAccessibleName(/Reference curves only/);
+    await expect(page.locator('.recovery-banner')).toHaveCount(0);
+  }
+  await page.locator('select[name="leakMode"]').selectOption('fixed-prefix');
+  await page.getByLabel('Fixed Prefix Variant').selectOption('constant-nonce');
+  await expect(page.locator('.feasibility-badge')).toHaveCount(0);
+  await expect(page.locator('.feasibility-svg .marker')).toHaveCount(0);
+  await page.locator('[data-measure-boundary]').click();
+  await expect(page.locator('[data-sweep-refusal]')).toContainText('no leaked-bits axis');
+  await expect(page.locator('[data-sweep-table]')).toHaveCount(0);
+  await page.getByLabel('Fixed Prefix Variant').selectOption('random-tail');
+  await expect(page.locator('[data-sweep-refusal]')).toHaveCount(0);
+  await expect(page.locator('.feasibility-svg .marker')).toBeVisible();
+
   await page.locator('.history-section > summary').click();
   const studies = page.locator('.history-section .details-stack details');
   await studies.filter({ hasText: 'the lattice framing' }).locator('summary').click();

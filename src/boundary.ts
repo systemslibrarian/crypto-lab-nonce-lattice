@@ -71,6 +71,11 @@ export interface LadderPlan {
   refusal?: LadderRefusal;
 }
 
+export function hasBitLeakageAxis(config: AppConfigView): boolean {
+  return config.leakMode === 'msb' || config.leakMode === 'lsb' ||
+    (config.leakMode === 'fixed-prefix' && config.fixedPrefixVariant === 'random-tail');
+}
+
 /**
  * Decide which leak sizes to probe for this configuration — or refuse, with a
  * reason the UI can state. The ladder straddles the simple bit-count guide so
@@ -89,7 +94,7 @@ export function planLadder(config: AppConfigView, curve: CurveContext): LadderPl
     levels: [],
   };
 
-  if (config.leakMode !== 'msb' && config.leakMode !== 'lsb' && config.leakMode !== 'fixed-prefix') {
+  if (!hasBitLeakageAxis(config)) {
     return { ...base, refusal: 'no-bit-axis' };
   }
   if (config.signatureCount > MAX_SWEEP_SIGNATURES) {

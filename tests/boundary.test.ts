@@ -45,6 +45,14 @@ describe('ladder planning', () => {
     );
   });
 
+  it('refuses the fully constant variant but allows fixed prefix with a random tail', () => {
+    const prefix = { ...base, leakMode: 'fixed-prefix' as const };
+    const constant = { ...prefix, fixedPrefixVariant: 'constant-nonce' as const };
+    expect(planLadder(constant, secp256k1Curve).refusal).toBe('no-bit-axis');
+    expect(planLadder(constant, secp256k1Curve).levels).toEqual([]);
+    expect(planLadder(prefix, secp256k1Curve).refusal).toBeUndefined();
+  });
+
   it('refuses signature counts whose runs would take minutes in a browser', () => {
     expect(
       planLadder({ ...base, signatureCount: MAX_SWEEP_SIGNATURES + 1 }, secp256k1Curve).refusal,

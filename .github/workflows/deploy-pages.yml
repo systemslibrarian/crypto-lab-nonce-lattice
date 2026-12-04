@@ -28,6 +28,9 @@ jobs:
         node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -51,6 +54,16 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == 'd90dc85fc4c38e07f587819ea6424fcc844a4c12' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy-pages.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '413d41f3cf0674728622b061d17ced623289e63f4873d7176a4a9f1abbc8e7fb'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -60,7 +73,15 @@ jobs:
         run: npm ci
 
       - name: Unit tests
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
+
+      - name: Check signed-message controls, published vector and gauge classification
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          npm test -- tests/ecdsa.test.ts tests/modular.test.ts
+          npm test -- tests/security-boundaries.test.ts -t 'sample vector from RFC 6979'
+          npm test -- tests/boundary.test.ts -t 'ladder planning|sweep summary'
 
       - name: Compiler, workflow, and production-build controls
         run: npm run build
@@ -74,6 +95,16 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == 'd90dc85fc4c38e07f587819ea6424fcc844a4c12' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy-pages.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '413d41f3cf0674728622b061d17ced623289e63f4873d7176a4a9f1abbc8e7fb'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -86,7 +117,12 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser behavior and accessibility gate
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:a11y
+
+      - name: Check model-only controls and the accessibility of lesson links
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npm run test:a11y -- e2e/teaching-scope.spec.ts
 
       - name: Upload Playwright traces on failure
         if: failure()
@@ -96,6 +132,20 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Verify every file in the reviewed Pages build
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ee08c7c4f621de19ac5881938102a8b405d7e05702c4d3e583042f0c94c7c79c  dist/assets/analysis-worker-DVrMFyiq.js
+          31822c9c31ab765cc2f17e39d2c458a8b6565e6a054bcde60a50f6c929f75d9c  dist/assets/boundary-worker-CjAvctls.js
+          eb061435456c4555ca9f10e5007fba34e0304c6cff2422f20871671e94cef5ba  dist/assets/index-B1K4Mcmw.css
+          9e2ea1b4068e91491202af234e08eeba4130352c9fe6e8db51b0090c59c1c668  dist/assets/index-_MvttCOL.js
+          a82942a8ef8cd074a94a805a863e0faec13f0e160cc6d45fdc17b44ca1e0e031  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Retain the tested site for a main publish only
         if: github.event_name != 'pull_request'

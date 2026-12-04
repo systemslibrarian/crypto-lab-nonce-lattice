@@ -2,6 +2,7 @@ import { glossTerm } from './lattice-view';
 import {
   MAX_SWEEP_SIGNATURES,
   TRIALS_PER_LEVEL,
+  hasBitLeakageAxis,
   infoFloorBits,
   practicalBits,
   summarizeSweep,
@@ -87,11 +88,13 @@ function curvePath(fn: (sigs: number) => number): string {
 /** Renders the measured-sweep control, table and verdict beneath the plot. */
 function renderSweep(config: AppConfigView, curve: CurveContext, sweep: SweepView): string {
   const plan = sweep.plan;
+  const hasAxis = hasBitLeakageAxis(config);
   const relevant =
     plan !== null &&
     plan.signatureCount === config.signatureCount &&
     plan.curveId === curve.id &&
-    plan.leakMode === config.leakMode;
+    plan.leakMode === config.leakMode &&
+    hasAxis === (plan.refusal !== 'no-bit-axis');
 
   const button = `<button type="button" class="secondary-button sweep-button" data-measure-boundary
       ${sweep.running ? 'disabled aria-disabled="true"' : ''}>${
@@ -113,7 +116,7 @@ function renderSweep(config: AppConfigView, curve: CurveContext, sweep: SweepVie
   if (plan.refusal) {
     const reason =
       plan.refusal === 'no-bit-axis'
-        ? 'This leak mode has no leaked-bits axis to sweep. Nonce reuse needs no lattice at all, and this RFC 6979 control supplies no nonce bits. Switch to MSB, LSB or fixed-prefix.'
+        ? 'This leak mode has no leaked-bits axis to sweep. Nonce reuse needs no lattice at all, and this RFC 6979 control supplies no nonce bits. The bit-leakage modes are MSB, LSB and fixed prefix with a random tail.'
         : plan.refusal === 'too-many-signatures'
           ? `A sweep runs the full attack ${TRIALS_PER_LEVEL} times per rung, and at more than ${MAX_SWEEP_SIGNATURES} signatures a single run takes tens of seconds in a browser tab — the lattice dimension is signatures + 2. Lower the signature count to measure this. That limit is this page's budget, not a property of the attack.`
           : `At ${plan.signatureCount} signatures the bit-count guide is ${plan.floor.toFixed(1)} bits per signature, beyond this lab's 32-bit leak control. The centered ladder does not fit on the plot, so this panel declines to invent a measured boundary. Raise the signature count to run a sweep.`;
@@ -201,6 +204,7 @@ export function renderFeasibility(
   curve: CurveContext,
   sweep: SweepView = { plan: null, probes: [], running: false, error: null, columns: [] },
 ): string {
+  const bitOnly = hasBitLeakageAxis(config);
   const region = classify(config, curve);
   const mx = xForSigs(Math.max(2, Math.min(MAX_SIGS, config.signatureCount)));
   const my = yForBits(config.leakedBits);
@@ -212,7 +216,7 @@ export function renderFeasibility(
   // columns measured on this curve and leak mode are comparable, so only those
   // are plotted.
   const measured = sweep.columns
-    .filter((c) => c.curveId === curve.id && c.leakMode === config.leakMode)
+    .filter((c) => bitOnly && c.curveId === curve.id && c.leakMode === config.leakMode)
     .sort((a, b) => a.signatureCount - b.signatureCount);
   const measuredDots = measured
     .map(
@@ -232,16 +236,15 @@ export function renderFeasibility(
 
   const regionLabel =
     region === 'feasible'
-      ? 'Above the demo’s recovery boundary — expect the lattice to reveal d.'
+      ? 'Above the demo’s guide. The samples and reduction still determine the result.'
       : region === 'marginal'
-        ? 'In the numerical margin — enough information in theory, but this demo’s float-LLL may miss it. Add signatures or bits to cross the line.'
+        ? 'Between the two heuristic guides. Neither curve establishes that these samples are sufficient for recovery.'
         : 'Below the bit-count guide — this simple budget predicts a difficult run, but it is not an impossibility theorem. Measure the column below to see whether this implementation and these nonce draws still recover.';
   const regionName = region === 'infeasible' ? 'below guide' : region;
 
-  const bitOnly = config.leakMode === 'msb' || config.leakMode === 'lsb' || config.leakMode === 'fixed-prefix';
-  const note = bitOnly
-    ? ''
-    : '<p class="muted">This gauge tracks bit-leakage modes (MSB / LSB / fixed-prefix). Nonce-reuse and RFC 6979 do not use the leaked-bits axis.</p>';
+  const configLabel = bitOnly
+    ? `Current configuration: ${config.leakedBits} leaked bits across ${config.signatureCount} signatures. Region: ${regionName}. ${regionLabel}`
+    : 'Reference curves only. The selected mode has no leaked-bits result on this plot.';
 
   return `
     <section class="panel feasibility-panel">
@@ -250,18 +253,17 @@ export function renderFeasibility(
           <p class="eyebrow">Leakage vs Feasibility</p>
           <h2>Can this configuration recover the key?</h2>
         </div>
-        <span class="feasibility-badge ${region}">${
+        ${bitOnly ? `<span class="feasibility-badge ${region}">${
           region === 'feasible' ? 'FEASIBLE' : region === 'marginal' ? 'MARGINAL' : 'BELOW GUIDE'
-        }</span>
+        }</span>` : ''}
       </div>
       <p class="muted feasibility-intro">Drag <strong>Leak Size (bits)</strong> and <strong>Signature
       Count</strong> and watch the marker cross the boundary. The lower curve is the
       ${glossTerm('bit-count guide', 'The heuristic line bits×signatures = curve bits. It is useful for choosing a starting point, but is not a proof that lower-budget instances cannot recover.')}; the upper curve adds the numerical margin this demo’s
-      floating-point LLL needs. Both curves are a <em>model</em> — nothing on this page had ever
-      checked them. <strong>Measure this column</strong>, below, runs the real attack until it finds
-      the boundary for itself; measured points are drawn on the plot as dots, and the panel says
-      plainly where the measurement and the drawn curve disagree.</p>
-      <div class="feasibility-plot-wrap" tabindex="0" role="img" aria-label="Feasibility plot. Current configuration: ${config.leakedBits} leaked bits across ${config.signatureCount} signatures. Region: ${regionName}. ${regionLabel}${measured.length > 0 ? ` Measured boundary points from real attack runs: ${measured.map((c) => `${c.measuredBits} bits at ${c.signatureCount} signatures`).join('; ')}.` : ''}">
+      floating-point LLL model uses. Both curves are <em>heuristics</em>.
+      <strong>Measure this column</strong> samples a limited set of demo runs. Each plotted dot
+      reflects that sample, and the readout explains where it differs from the model.</p>
+      <div class="feasibility-plot-wrap" tabindex="0" role="img" aria-label="Feasibility plot. ${configLabel}${measured.length > 0 ? ` Measured boundary points from real attack runs: ${measured.map((c) => `${c.measuredBits} bits at ${c.signatureCount} signatures`).join('; ')}.` : ''}">
         <svg viewBox="0 0 ${PLOT_W} ${PLOT_H}" class="feasibility-svg" xmlns="http://www.w3.org/2000/svg">
           <line x1="${PAD_L}" y1="${PLOT_H - PAD_B}" x2="${PLOT_W - PAD_R}" y2="${PLOT_H - PAD_B}" class="axis" />
           <line x1="${PAD_L}" y1="${PAD_T}" x2="${PAD_L}" y2="${PLOT_H - PAD_B}" class="axis" />
@@ -271,11 +273,12 @@ export function renderFeasibility(
           <text x="${(PLOT_W + PAD_L) / 2}" y="${PLOT_H - 4}" class="axis-label">signatures</text>
           ${measuredPath}
           ${measuredDots}
-          <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5" class="marker marker-${region}" />
+          ${bitOnly ? `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5" class="marker marker-${region}" />` : ''}
         </svg>
       </div>
-      <p class="feasibility-region region-${region}">${regionLabel}</p>
-      ${note}
+      ${bitOnly
+        ? `<p class="feasibility-region region-${region}">${regionLabel}</p>`
+        : '<p class="muted">The selected mode has no leaked-bits result on this plot. The curves are references for MSB, LSB and fixed prefix with a random tail.</p>'}
       ${renderSweep(config, curve, sweep)}
       <p class="feasibility-reality">
         <strong>Reading the axes honestly.</strong> The curve is <em>not</em> scaled down: this really is
@@ -286,9 +289,8 @@ export function renderFeasibility(
         ECDSA result of Nguyen–Shparlinski, building on Boneh–Venkatesan's HNP, gives an asymptotic bound of about
         <strong>${glossTerm('√(log₂ n)', 'Nguyen and Shparlinski (Designs, Codes and Cryptography 30, 2003) prove an ECDSA result requiring about the square root of the order bit-length in known consecutive nonce bits, under their stated hash/distribution assumptions and with a number of signatures at most linear in log n. This is not a calibrated practical threshold.')} ≈ ${Math.round(Math.sqrt(curve.bits))} bits</strong>
         per signature, with a number of signatures at most linear in log n under the theorem's assumptions.
-        So the boundary drawn here is this demo's boundary at this sample size, not a threshold for
-        ${curve.label} in general. The reason your keys are safe is not that these are small curves;
-        it is that a correct signer never leaks the bits this page hands the attacker for free.
+        The curves describe this classroom model and sample budget. Real implementations must
+        protect nonce generation and signing against accidental reuse, bias and side-channel leakage.
       </p>
     </section>
   `;
