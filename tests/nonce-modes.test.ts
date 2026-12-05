@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { secp256k1 } from '../src/curves/secp256k1';
-import { pow2 } from '../src/crypto/modular';
+import { createNonceGenerator } from '../src/crypto/biased-nonce';
+import { p256Curve } from '../src/curves/p256';
+import { pow2, sha256Digest, utf8ToBytes } from '../src/crypto/modular';
 
 function fixedNonce(bits: number, value: bigint) {
   // Always returns the same value for test
   return pow2(bits) + value;
-}
-
-function rfc6979Nonce(priv: bigint, msg: bigint) {
-  // Simulate RFC6979: returns different value for different msg
-  return (priv * 1234567n + msg * 7654321n) % secp256k1.order;
 }
 
 describe('Nonce Modes', () => {
@@ -18,12 +14,12 @@ describe('Nonce Modes', () => {
     const n2 = fixedNonce(24, 42n);
     expect(n1).toBe(n2);
   });
-  it('RFC6979 mode does not repeat', () => {
-    const priv = 5n;
-    const msg1 = 12n;
-    const msg2 = 13n;
-    const k1 = rfc6979Nonce(priv, msg1);
-    const k2 = rfc6979Nonce(priv, msg2);
-    expect(k1).not.toBe(k2);
+  it('RFC 6979 repeats the published sample nonce for the same message', () => {
+    const privateKey = 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721n;
+    const sampleNonce = 0xA6E3C57DD01ABE90086538398355DD4C3B17AA873382B0F24D6129493D8AAD60n;
+    const generateNonce = createNonceGenerator({ mode: 'rfc6979', bits: 0 }, p256Curve, privateKey);
+    const digest = sha256Digest(utf8ToBytes('sample'));
+    expect(generateNonce(digest, 0, 0)).toMatchObject({ k: sampleNonce, knownLeak: null });
+    expect(generateNonce(digest, 1, 0)).toMatchObject({ k: sampleNonce, knownLeak: null });
   });
 });

@@ -1,6 +1,26 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('the deterministic control distinguishes repeat signing from RNG failure', async ({ page }) => {
+  await page.addInitScript(() => {
+    class PausedWorker extends EventTarget {
+      postMessage(): void {}
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: PausedWorker });
+  });
+  await page.goto('.');
+  await page.locator('[data-preset="defender"]').click();
+  const walkthrough = page.locator('.explain-panel');
+  await expect(walkthrough).toContainText('Signing the same message with the same key and settings repeats the nonce by design.');
+  await expect(walkthrough).toContainText('This control supplies no known nonce bits.');
+  await expect(walkthrough).toContainText('Signing still needs side-channel defenses.');
+  await expect(page.locator('.recovery-banner')).toHaveCount(0);
+  const result = await new AxeBuilder({ page }).include('.explain-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
 test('history, live model controls, and related links preserve their scope', async ({ page }) => {
   // The default page queues analysis on startup. Keep that analysis pending
   // while exercising the text, native links and model-only form changes.

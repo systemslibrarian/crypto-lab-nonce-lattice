@@ -193,6 +193,7 @@ function renderPipeline(status: PipelineStatus, stage: number): string {
 }
 
 function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null): string {
+  const noLeakageControl = config.leakMode === 'rfc6979';
   const leakExplanation =
     config.leakMode === 'msb'
       ? `In this run, the attacker is assumed to know the top ${config.leakedBits} bits of each nonce k. That shrinks each unknown nonce to a bounded error term, which is exactly what the HNP lattice expects.`
@@ -204,7 +205,7 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
             : 'The random-tail variant gives each nonce the same high-bit prefix. The tail is sampled afresh.'
           : config.leakMode === 'fixed-constant'
             ? 'This preset reuses the same nonce on different messages. The demo checks recovery by algebra in this mode.'
-            : 'This run uses RFC 6979 deterministic nonces and supplies no nonce bits to the attacker, so this modeled lattice attack should not recover the key. RFC 6979 prevents RNG-driven bias and reuse; it does not by itself stop an implementation side channel from leaking the deterministic nonce.';
+            : 'RFC 6979 derives the nonce without fresh randomness at signing time. Signing the same message with the same key and settings repeats the nonce by design. Signing still needs side-channel defenses.';
 
   const statusExplanation = analysis
     ? analysis.recovery.recoveredKey === null
@@ -229,7 +230,9 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
         <article class="callout">
           <h3>2) Why leakage changes everything</h3>
           <p>${leakExplanation}</p>
-          <p>After centering/scaling, each signature contributes a bounded error term. Stacking those constraints produces a Hidden Number Problem instance.</p>
+          <p>${noLeakageControl
+            ? 'This control supplies no known nonce bits. The bounded constraints shown by the bit-leakage presets require additional information about the nonce.'
+            : 'After centering/scaling, each signature contributes a bounded error term. Stacking those constraints produces a Hidden Number Problem instance.'}</p>
         </article>
         <article class="callout">
           <h3>3) Lattice stage</h3>
