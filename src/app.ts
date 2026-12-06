@@ -127,19 +127,19 @@ function readConfig(form: HTMLFormElement): AppConfigView {
 
 function scenarioDescription(config: AppConfigView): string {
   if (config.leakMode === 'fixed-constant') {
-    return 'Sony PS3-style nonce reuse: two signatures are enough to recover d.';
+    return 'Sony PS3 history illustrates the separate case of nonce reuse across different messages.';
   }
   if (config.leakMode === 'rfc6979') {
-    return 'RFC 6979 avoids RNG-driven nonce bias; this control supplies no nonce bits to the attacker, so the modeled attack should fail. Deterministic signing still needs side-channel defenses.';
+    return 'RFC 6979 derives nonces deterministically. This control supplies no nonce bits. Deterministic signing still needs side-channel defenses.';
   }
   if (config.leakMode === 'fixed-prefix') {
-    return 'Browser-safe demo preset: a 24-bit fixed prefix plus 12 signatures gives a fast, reliable lattice recovery.';
+    return 'Fixed prefix mode illustrates a shared nonce prefix. The selected variant determines whether the rest of the nonce varies or the entire nonce repeats.';
   }
   if (config.leakMode === 'msb') {
-    return 'Browser-safe demo preset: 24 known MSBs across 12 signatures recovers the key quickly without freezing the page.';
+    return 'Known MSB mode supplies the selected number of high bits for each modeled nonce. These settings alone do not establish an outcome.';
   }
   if (config.leakMode === 'lsb') {
-    return 'Browser-safe demo preset: 24 known LSBs across 12 signatures gives a sub-second lattice recovery in most runs.';
+    return 'Known LSB mode supplies the selected number of low bits for each modeled nonce. These settings alone do not establish an outcome.';
   }
   return 'Partial nonce leakage turns each signature into a bounded hidden number instance solved with LLL.';
 }
@@ -505,7 +505,7 @@ function renderApp(state: AppState): string {
               <h2>Running computations</h2>
             </div>
           </div>
-          <p class="muted">Generating signatures, reducing the HNP lattice, and checking key candidates in a background worker so the page stays responsive.</p>
+          <p class="muted">Analysis is running. It normally uses a background worker. Compatibility mode may run on the page’s main thread.</p>
         </section>
       `
     : error
@@ -608,7 +608,7 @@ function renderApp(state: AppState): string {
           </div>
           <aside class="cl-hero-why" aria-label="Why it matters">
             <span class="cl-hero-why-label">WHY IT MATTERS</span>
-            <p class="cl-hero-why-text">A single leaked bit of nonce randomness can hand an attacker your signing key. This exact flaw drained real Bitcoin wallets and cracked the PlayStation 3, so every ECDSA implementation must nail its nonces.</p>
+            <p class="cl-hero-why-text">Partial nonce leakage across signatures can threaten the ECDSA signing key. The effect depends on what leaks and how much evidence is available. The PlayStation 3 signing failure was a separate case of nonce reuse across messages.</p>
           </aside>
         </header>
         <div class="hero-copy">
@@ -942,14 +942,16 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       queueAnalysis(readConfig(form));
     });
 
-    // Live feasibility: re-render just the gauge as the learner drags bits/signatures
-    // or changes leak mode/curve, without re-running the (expensive) lattice attack.
+    // Refresh the setting description and gauge without starting a new analysis.
     if (form) {
-      const updateFeasibility = () => {
-        paintFeasibility(readConfig(form));
+      const scenario = root.querySelector<HTMLParagraphElement>('.scenario-line');
+      const updatePreview = () => {
+        const config = readConfig(form);
+        if (scenario) scenario.textContent = scenarioDescription(config);
+        paintFeasibility(config);
       };
-      form.addEventListener('input', updateFeasibility);
-      form.addEventListener('change', updateFeasibility);
+      form.addEventListener('input', updatePreview);
+      form.addEventListener('change', updatePreview);
     }
     bindSweepButton();
 

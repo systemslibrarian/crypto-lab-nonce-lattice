@@ -33,8 +33,16 @@ test('history, live model controls, and related links preserve their scope', asy
   });
   await page.goto('.');
   await expect(page.locator('.loading-label')).toBeVisible();
+  await expect(page.locator('.cl-hero-why-text')).toContainText('separate case of nonce reuse');
+  await expect(page.getByText('Compatibility mode may run on the page’s main thread.', { exact: false })).toBeVisible();
   await page.getByLabel('Leak Size (bits)').fill('5');
   await expect(page.locator('.feasibility-plot-wrap')).toHaveAccessibleName(/5 leaked bits/);
+  await page.locator('select[name="leakMode"]').selectOption('msb');
+  await expect(page.locator('.scenario-line')).toContainText('selected number of high bits');
+  await expect(page.locator('.scenario-line')).not.toContainText('24 known');
+  await page.locator('select[name="leakMode"]').selectOption('lsb');
+  await expect(page.locator('.scenario-line')).toContainText('selected number of low bits');
+  await page.locator('select[name="leakMode"]').selectOption('msb');
   await expect(page.locator('.recovery-banner')).toHaveCount(0);
 
   await page.getByLabel('Signature Count').fill('12');
