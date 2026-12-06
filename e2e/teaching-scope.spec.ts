@@ -33,6 +33,15 @@ test('history, live model controls, and related links preserve their scope', asy
   });
   await page.goto('.');
   await expect(page.locator('.loading-label')).toBeVisible();
+  // The recovery panel is rendered only after analysis. Verify its shipped
+  // text without launching a recovery computation.
+  const entry = await page.locator('script[type="module"][src]').getAttribute('src');
+  expect(entry).not.toBeNull();
+  const bundle = await page.request.get(new URL(entry!, page.url()).href);
+  expect(bundle.ok()).toBe(true);
+  const wording = await bundle.text();
+  expect(wording).toContain('Knowing a few bits does not by itself guarantee recovery.');
+  expect(wording).toContain('depends on the leakage model, the signatures available and the parameters');
   await expect(page.locator('.cl-hero-why-text')).toContainText('separate case of nonce reuse');
   await expect(page.getByText('Compatibility mode may run on the page’s main thread.', { exact: false })).toBeVisible();
   await page.getByLabel('Leak Size (bits)').fill('5');

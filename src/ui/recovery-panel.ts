@@ -111,7 +111,7 @@ export function renderRecoveryPanel(data: RecoveryPanelData): string {
             <p><strong>Simulated for browser context:</strong></p>
             <ul>
               <li>The signer and attacker share one tab, even though a real attacker only sees public artifacts.</li>
-              <li>Nonce bias is injected deliberately so the reduction can be inspected on demand.</li>
+              <li>The bit-leakage modes supply selected nonce bits directly. Separate settings model nonce reuse or a fixed prefix.</li>
               <li>The normal analysis runs in a background worker. The measured sweep uses a separate worker. A compatibility fallback can run ordinary analysis on the main thread. Signature counts are bounded for responsiveness.</li>
             </ul>
             <p><strong>Not included:</strong></p>
@@ -123,7 +123,7 @@ export function renderRecoveryPanel(data: RecoveryPanelData): string {
         <article class="callout prose-card">
           <p class="eyebrow">Educational Insight</p>
           <h2>Why this works</h2>
-          <p>ECDSA signs with <code>s = k⁻¹(h + rd)</code>, so every signature gives one equation linking the nonce and the secret key. The moment a few bits of k are known, the congruence collapses into a bounded hidden number problem where lattice reduction can isolate the missing scalar.</p>
+          <p>ECDSA signs with <code>s = k⁻¹(h + rd)</code>, so every signature gives one equation linking the nonce and the secret key. Knowing a few bits does not by itself guarantee recovery. Whether a collection of partial observations supports recovery depends on the leakage model, the signatures available and the parameters.</p>
           <p><a href="https://www.rfc-editor.org/rfc/rfc6979.html#section-3.2">RFC 6979 §3.2</a> derives <code>k</code> using an HMAC-based generator seeded with the encoded private key and processed message hash. This removes the need for fresh randomness at signing time. Key generation still needs good randomness. <a href="https://www.rfc-editor.org/rfc/rfc6979.html#section-4">RFC 6979 §4</a> warns that signing still needs side-channel defenses.</p>
           <p>Timing, cache, power and electromagnetic observations can provide noisy or indirect information about a nonce. The kind of information depends on the implementation and measurement. This lesson supplies known bits directly.</p>
         </article>
