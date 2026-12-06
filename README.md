@@ -28,7 +28,7 @@ It is built for progressive disclosure. A newcomer meets the one governing equat
 - To understand ECDSA nonce leakage attacks.
 - To demonstrate lattice-based recovery in a safe, reproducible setting.
 - For teaching, labs, and cryptography exercises.
-- Do NOT use it against real keys or systems. Note what makes it safe: the curves here are the real standardized ones (secp256k1, P-256) at full size, and the signatures really verify. What is artificial is that the signer deliberately hands the attacker known nonce bits. A correctly implemented signer leaks none of them, and this demo has no way to obtain them from one that does not.
+- Use only the locally generated classroom keys. The lesson computes real ECDSA signatures over secp256k1 and P-256, and its bit-leakage presets attach selected nonce bits to the sample data. They perform no measurement of an external signer. A valid signature or an RFC 6979 nonce does not establish resistance to implementation leakage.
 
 ## Live Demo
 
@@ -39,7 +39,7 @@ The demo lets you generate ECDSA signatures with deliberately leaked or biased n
 ## What Can Go Wrong
 
 - **Nonce reuse:** signing two different messages with the same nonce k leaks the private key directly through simple algebra — the classic failure behind the 2010 Sony PlayStation 3 code-signing key recovery.
-- **Biased or partially known nonces:** even a few leaked or biased high/low bits per signature, gathered across enough signatures, let an attacker recover the key by solving the Hidden Number Problem with LLL/BKZ lattice reduction.
+- **Biased or partially known nonces:** a statistical bias changes the distribution of the nonce. An exact bit leak supplies particular bits of an individual nonce. The two observations imply different constraints, and recovery depends on those constraints, sample quality, and the reduction.
 - **Weak randomness:** a low-entropy or broken PRNG can make nonces predictable. RFC 6979 derives the nonce without fresh randomness at signing time. With the same key and settings, signing the same message repeats the nonce by design. Implementations still need side-channel defenses.
 - **Side-channel leakage:** observations of scalar multiplication can give indirect or noisy information about the nonce. This lesson supplies known bits directly.
 - **Insufficient samples:** success depends on the number and quality of signatures, the leak model, the nonce draws, and the reduction. The on-screen `bits × signatures = 256` line is a useful first-order guide, not a hard boundary; the measured sweep shows a probabilistic ramp around it. Because this demo caps the sample count at 32 (browser-speed LLL), it needs much more leakage per signature than the asymptotic Nguyen–Shparlinski ECDSA result, which requires about `√(log₂ n)` known consecutive bits under its stated assumptions and a number of signatures at most linear in `log n`. Practical attacks use their own leakage distributions and sample counts; Minerva, for example, reports 2,100 signatures for its smart-card demonstration.
