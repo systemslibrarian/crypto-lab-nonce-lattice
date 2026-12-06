@@ -51,7 +51,7 @@ The demo lets you generate ECDSA signatures with deliberately leaked or biased n
 - **Minerva (2019):** timing side channels leaking the nonce bit-length enabled Hidden Number Problem / lattice key recovery against several ECDSA implementations.
 - **TPM-Fail (2019):** nonce timing leakage in TPM firmware allowed ECDSA private-key recovery via lattice methods.
 - **OpenSSL advisory (29 September 2026):** [CVE-2026-54872](https://openssl-library.org/news/secadv/20260929.txt) discloses a small signing-time nonce leak in generic EC scalar multiplication, affecting Brainpool and other generic prime curves and SM2 on its generic path. Many timing measurements may enable lattice/HNP key recovery; the advisory does not establish universal practical exploitation. OpenSSL's dedicated P-256, P-384 and P-521 implementations are unaffected by this CVE. This lab uses different implementations and deliberately supplied nonce bits: it does not measure timing or reproduce the OpenSSL vulnerability. Follow the advisory's branch-specific upgrade guidance for affected deployments.
-- **RFC 6979 deterministic ECDSA:** standardized in part to eliminate the RNG-driven nonce failures this attack class exploits.
+- **Deterministic ECDSA:** [Informational RFC 6979](https://www.rfc-editor.org/rfc/rfc6979.html) specifies an HMAC-based derivation using the private key and processed message hash. [NIST FIPS 186-5 §6.3.2 and Appendix A.3.3](https://doi.org/10.6028/NIST.FIPS.186-5) standardize deterministic ECDSA for approved profiles. Both approaches avoid depending on fresh randomness for each signing nonce.
 
 ## How to Run Locally
 
