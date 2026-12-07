@@ -1,11 +1,11 @@
 # Instructor Guide
 
 ## Suggested Exercises
-- Run the demo in fixture mode and recover a key
-- Change leakage bits and observe recovery/failure
-- Compare RFC6979 mode to biased/fixed nonce modes
-- Analyze a historical case study from `src/data/case-studies.ts`
-- Export/import demo evidence and discuss reproducibility
+- Choose **Defender** and identify which analysis stages the no-leakage control skips. Explain why deterministic signing still needs side-channel defenses.
+- Change **Leak Size (bits)** and **Signature Count**. Predict the feasibility marker before changing each control, and explain the limits of the two heuristic guides.
+- Compare the classroom assumptions for known high bits, known low bits, a shared prefix, and nonce reuse. Distinguish bits supplied directly by the lesson from a measurement inferred from timing.
+- Use the **History & Context** section to compare the evidence reported in two historical cases.
+- Record the curve, leak mode, size, count, and displayed verdict in your notes. Compare the recorded settings before comparing results across runs.
 
 ## Teaching Notes
 - Emphasize educational vs. cryptographic claims
