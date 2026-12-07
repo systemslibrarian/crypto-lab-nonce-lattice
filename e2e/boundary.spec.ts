@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator('.summary-line')).not.toContainText('Running lattice analysis', {
+  await expect(page.locator('.summary-line')).not.toContainText('Running analysis', {
     timeout: 90_000,
   });
 }

@@ -11,12 +11,45 @@ test('the deterministic control distinguishes repeat signing from RNG failure', 
   });
   await page.goto('.');
   await page.locator('[data-preset="defender"]').click();
+  const pipeline = page.getByRole('group', { name: 'Analysis steps' });
+  await expect(pipeline).toContainText('Build HNP: Skipped');
+  await expect(pipeline).toContainText('LLL Reduce: Skipped');
+  await expect(pipeline).toContainText('Extract Key: Skipped');
+  await expect(page.locator('#elapsed-badge')).toHaveText(/^[1-9]\d{3,} ms$/);
+  await expect(pipeline.locator('.done')).toHaveCount(0);
+  await expect(pipeline).toContainText('Sign: Awaiting result');
   const walkthrough = page.locator('.explain-panel');
+  await expect(walkthrough).toContainText('This scenario skips matrix construction and LLL reduction.');
   await expect(walkthrough).toContainText('Signing the same message with the same key and settings repeats the nonce by design.');
   await expect(walkthrough).toContainText('This control supplies no known nonce bits.');
   await expect(walkthrough).toContainText('Signing still needs side-channel defenses.');
   await expect(page.locator('.recovery-banner')).toHaveCount(0);
   const result = await new AxeBuilder({ page }).include('.explain-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('a failed worker does not leave completed analysis steps', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    class FailingWorker extends EventTarget {
+      postMessage(message: { requestId: number }): void {
+        setTimeout(() => this.dispatchEvent(new MessageEvent('message', {
+          data: { requestId: message.requestId, error: 'Classroom worker test error' },
+        })), 0);
+      }
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: FailingWorker });
+  });
+  await page.goto('.');
+  await expect(page.locator('.summary-line')).toContainText('Classroom worker test error');
+  const pipeline = page.getByRole('group', { name: 'Analysis steps' });
+  await expect(pipeline.locator('.done')).toHaveCount(0);
+  await expect(pipeline).toContainText('Build HNP: No confirmed result');
+  await expect(pipeline).toContainText('LLL Reduce: No confirmed result');
+  await expect(page.locator('.recovery-banner')).toHaveCount(0);
+  const result = await new AxeBuilder({ page }).include('.attack-pipeline')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });

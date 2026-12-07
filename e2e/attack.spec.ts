@@ -13,10 +13,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const CURVE_ORDER_LABEL = /secp256k1|P-256/;
 
-/** The app renders synchronously into a "Running lattice analysis…" state the moment a
+/** The app renders synchronously into a "Running analysis…" state the moment a
  *  run is queued, so waiting for that phrase to disappear is a reliable settle point. */
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator('.summary-line')).not.toContainText('Running lattice analysis', {
+  await expect(page.locator('.summary-line')).not.toContainText('Running analysis', {
     timeout: 90_000,
   });
 }
@@ -310,15 +310,13 @@ test('RFC 6979 defender: the attack fails cleanly and says why', async ({ page }
   await runPreset(page, 'defender');
 
   await expect(page.locator('.scenario-line')).toContainText(
-    'this control supplies no nonce bits to the attacker',
+    'This control supplies no nonce bits',
   );
   await expect(page.locator('.scenario-line')).toContainText('Deterministic signing still needs side-channel defenses');
   await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
 
-  // Failure is shown as a failed *final* rung, not a failed pipeline.
-  await expect(page.locator('.pipeline-step.done')).toHaveCount(4);
-  await expect(page.locator('.pipeline-step.failed')).toHaveCount(1);
-  await expect(page.locator('.pipeline-step').nth(4)).toHaveClass(/failed/);
+  await expect(page.locator('.pipeline-step.done')).toHaveCount(2);
+  await expect(page.locator('.pipeline-step').filter({ hasText: 'Skipped' })).toHaveCount(3);
 
   const extract = await step(page, 'extract');
   const banner = extract.locator('.recovery-banner');

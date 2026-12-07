@@ -82,7 +82,6 @@ interface AppState {
   loading: boolean;
   error: string | null;
   elapsedMs: number;
-  pipelineStage: number;
   /** Which guided-walkthrough step tab is showing (sign | build | reduce | extract). */
   activeStep: string;
   /** Measured-boundary sweep: the ladder being run, its real results so far, and
@@ -144,56 +143,35 @@ function scenarioDescription(config: AppConfigView): string {
   return 'Partial nonce leakage turns each signature into a bounded hidden number instance solved with LLL.';
 }
 
-type PipelineStatus = 'idle' | 'running' | 'success' | 'failed';
+function usesNonceReusePath(config: AppConfigView, analysis: AnalysisBundle | null): boolean {
+  return config.leakMode === 'fixed-constant' ||
+    (config.leakMode === 'fixed-prefix' && config.fixedPrefixVariant === 'constant-nonce') ||
+    analysis?.recovery.trace.mode === 'algebra';
+}
 
-const PIPELINE_STEPS = [
-  { key: 'keygen',  label: 'Key Gen' },
-  { key: 'sign',    label: 'Sign' },
-  { key: 'hnp',     label: 'Build HNP' },
-  { key: 'lll',     label: 'LLL Reduce' },
-  { key: 'extract', label: 'Extract Key' },
-];
+function renderPipeline(config: AppConfigView, analysis: AnalysisBundle | null, loading: boolean): string {
+  const trace = analysis?.recovery.trace;
+  const noLeakage = config.leakMode === 'rfc6979';
+  const reuse = usesNonceReusePath(config, analysis);
+  const skipsLattice = noLeakage || reuse;
+  const steps = [
+    { label: 'Key Gen', done: !!analysis, skipped: false },
+    { label: 'Sign', done: !!analysis?.verificationPassed, skipped: false },
+    { label: 'Build HNP', done: !!trace?.basisBefore, skipped: skipsLattice },
+    { label: 'LLL Reduce', done: !!trace?.basisAfter, skipped: skipsLattice },
+    { label: reuse ? 'Check nonce reuse' : 'Extract Key', done: !!analysis?.byteMatch, skipped: noLeakage },
+  ];
 
-/** `stage` is how many steps have finished so far (0..steps.length). While running we
- *  advance it on a short timer so the pipeline actually walks the sequence instead of
- *  flipping the first four to done instantly. The final step only resolves when the
- *  worker returns success/failure. */
-function renderPipeline(status: PipelineStatus, stage: number): string {
-  const steps = PIPELINE_STEPS;
-  const last = steps.length - 1;
-
-  function stepClass(index: number): string {
-    if (status === 'idle') return '';
-    if (status === 'success') return 'done';
-    if (status === 'failed') return index < last ? 'done' : 'failed';
-    // running: steps below `stage` are done, the step at `stage` is active
-    if (index < stage) return 'done';
-    if (index === stage) return 'active';
-    return '';
-  }
-
-  function stepIcon(index: number): string {
-    if (status === 'idle') return '';
-    if (status === 'success') return '✓ ';
-    if (status === 'failed') return index < last ? '✓ ' : '✗ ';
-    return index < stage ? '✓ ' : '';
-  }
-
-  const stepsHtml = steps
-    .map((step, i) => {
-      const cls = stepClass(i);
-      const icon = stepIcon(i);
-      const spinner = status === 'running' && i === stage ? '<span class="spinner"></span>' : '';
-      const sep = i < last ? '<span class="pipeline-arrow" aria-hidden="true">›</span>' : '';
-      return `<span class="pipeline-step${cls ? ' ' + cls : ''}">${spinner}${icon}${step.label}</span>${sep}`;
-    })
-    .join('');
-
-  return `<div class="attack-pipeline" role="group" aria-label="Attack pipeline">${stepsHtml}</div>`;
+  return `<div class="attack-pipeline" role="group" aria-label="Analysis steps">${steps.map(({ label, done, skipped }, i) => {
+    const status = skipped ? 'Skipped' : done ? 'Completed' : loading ? 'Awaiting result' : 'No confirmed result';
+    const separator = i < steps.length - 1 ? '<span class="pipeline-arrow" aria-hidden="true">›</span>' : '';
+    return `<span class="pipeline-step${done && !skipped ? ' done' : ''}">${label}: ${status}</span>${separator}`;
+  }).join('')}</div>`;
 }
 
 function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null): string {
   const noLeakageControl = config.leakMode === 'rfc6979';
+  const reuse = usesNonceReusePath(config, analysis);
   const leakExplanation =
     config.leakMode === 'msb'
       ? `In this run, the attacker is assumed to know the top ${config.leakedBits} bits of each nonce k. That shrinks each unknown nonce to a bounded error term, which is exactly what the HNP lattice expects.`
@@ -208,9 +186,11 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
             : 'RFC 6979 derives the nonce without fresh randomness at signing time. Signing the same message with the same key and settings repeats the nonce by design. Signing still needs side-channel defenses.';
 
   const statusExplanation = analysis
-    ? analysis.recovery.recoveredKey === null
-      ? 'Result: no valid private key candidate matched the public key for this parameter set.'
-      : `Result: recovered key candidate verified against Q = dG in ${analysis.elapsedMs} ms.`
+    ? noLeakageControl
+      ? 'Result: the no-leakage control provides no evidence for a lattice recovery attempt.'
+      : analysis.byteMatch
+        ? `Result: recovered key candidate verified against Q = dG in ${analysis.elapsedMs} ms.`
+        : 'Result: no valid private key candidate matched the public key for this parameter set.'
     : 'Run a preset or submit parameters to generate signatures and see each attack stage populate below.';
 
   return `
@@ -232,17 +212,20 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
           <p>${leakExplanation}</p>
           <p>${noLeakageControl
             ? 'This control supplies no known nonce bits. The bounded constraints shown by the bit-leakage presets require additional information about the nonce.'
-            : 'After centering/scaling, each signature contributes a bounded error term. Stacking those constraints produces a Hidden Number Problem instance.'}</p>
+            : reuse
+              ? 'The reuse scenario checks repeated-nonce evidence without lattice reduction.'
+              : 'After centering/scaling, each signature contributes a bounded error term. Stacking those constraints produces a Hidden Number Problem instance.'}</p>
         </article>
         <article class="callout">
           <h3>3) Lattice stage</h3>
-          <p>The app builds a basis matrix from all signature constraints, applies LLL reduction, then searches short vectors (or Babai nearest-plane) for a candidate secret scalar.</p>
-          <p>If the reduced vector encodes <code>d</code>, the app validates it by recomputing the public key and comparing bytes against the signer key.</p>
+          ${noLeakageControl || reuse
+            ? '<p>This scenario skips matrix construction and LLL reduction.</p>'
+            : '<p>For a lattice run, the app builds a basis matrix from the signature constraints, applies LLL reduction, and checks candidate scalars against the signing public key.</p>'}
         </article>
         <article class="callout">
           <h3>4) Verification stage</h3>
           <p>${statusExplanation}</p>
-          <p>Panels below show the exact signatures, basis before/after LLL, reduced vector lengths, and diagnostics from the recovery path used in this run.</p>
+          <p>The result panels show the available signatures, matrices and diagnostics for the selected scenario.</p>
         </article>
       </div>
     </section>
@@ -369,8 +352,7 @@ function renderAttackWorkflow(config: AppConfigView, analysis: AnalysisBundle | 
           <h2>Attack workflow vs. defense</h2>
         </div>
       </div>
-      <p class="muted">The attack is a fixed pipeline; each defense removes one rung. The
-      interactive panels below walk the left column with the real numbers from your run.</p>
+      <p class="muted">The diagram describes the lattice path and related defenses. The panels show the evidence available for this run.</p>
       ${renderAttackVsDefensePanel()}
       ${diagnostic}
     </section>
@@ -484,17 +466,16 @@ function renderGuidedStep(key: string, activeKey: string, body: string): string 
 function renderApp(state: AppState): string {
   const { config, analysis, loading, error } = state;
   const activeStep = state.activeStep;
-  const pipelineStatus: PipelineStatus = loading ? 'running' : error ? 'failed' : analysis ? (analysis.recovery.recoveredKey !== null ? 'success' : 'failed') : 'idle';
 
   const summary = loading
-    ? `<span class="loading-label"><span class="spinner"></span> Running lattice analysis… <span class="elapsed-badge" id="elapsed-badge">${state.elapsedMs > 0 ? state.elapsedMs + ' ms' : '0 ms'}</span></span>`
+    ? `<span class="loading-label"><span class="spinner"></span> Running analysis… <span class="elapsed-badge" id="elapsed-badge">${state.elapsedMs > 0 ? state.elapsedMs + ' ms' : '0 ms'}</span></span>`
     : error
       ? `Analysis failed: ${escapeHtml(error)}`
       : analysis === null
         ? 'Choose a preset or submit parameters to run the attack.'
-        : analysis.recovery.recoveredKey === null
-          ? 'Analysis complete: no matching key recovered for this run.'
-          : `Attack recovered the exact signing key in ${analysis.elapsedMs} ms.`;
+        : analysis.byteMatch
+          ? `Attack recovered the exact signing key in ${analysis.elapsedMs} ms.`
+          : 'Analysis complete: no matching key recovered for this run.';
   const landingCard = 'Recover ECDSA private keys from partial nonce leakage — real signatures, real LLL lattice reduction, real byte-for-byte key recovery.';
   const analysisBody = loading
     ? `
@@ -621,7 +602,7 @@ function renderApp(state: AppState): string {
             <span>Nonce Bias</span>
             <span>secp256k1 / P-256</span>
           </div>
-          ${renderPipeline(pipelineStatus, state.pipelineStage)}
+          ${renderPipeline(config, analysis, loading)}
           <p class="scenario-line">${scenarioDescription(config)}</p>
           <p class="summary-line">${summary}</p>
         </div>
@@ -643,8 +624,7 @@ function renderApp(state: AppState): string {
               <h2>Follow the attack step by step</h2>
             </div>
           </div>
-          <p class="muted guided-lead">These four tabs mirror the pipeline above. Move left to right —
-          each step builds on the last, so the deep lattice panels come only after the intuition.</p>
+          <p class="muted guided-lead">These four tabs organize the signed samples and analysis. The status above identifies which steps have evidence or were skipped.</p>
           ${renderStepTabs(activeStep)}
         </div>` : ''}
         ${analysisBody}
@@ -675,7 +655,6 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     loading: false,
     error: null,
     elapsedMs: 0,
-    pipelineStage: 0,
     activeStep: 'sign',
     sweep: { plan: null, probes: [], running: false, error: null, columns: [] },
   };
@@ -683,7 +662,6 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
   let analysisWorker = createAnalysisWorker();
   let elapsedInterval: ReturnType<typeof setInterval> | null = null;
   let elapsedStart = 0;
-  let pipelineInterval: ReturnType<typeof setInterval> | null = null;
   let sweepWorker: Worker | null = null;
   let sweepId = 0;
   /** Bumped on every sweep-state change so `paintFeasibility` knows to redraw. */
@@ -698,7 +676,6 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       }
 
       stopElapsedTimer();
-      stopPipelineTimer();
       state.loading = false;
       if (event.data.error) {
         if (isCloneSerializationError(event.data.error)) {
@@ -731,7 +708,6 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       }
 
       stopElapsedTimer();
-      stopPipelineTimer();
       state.loading = false;
       state.analysis = null;
       state.error = 'Background analysis worker failed.';
@@ -760,37 +736,11 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     }
   }
 
-  function stopPipelineTimer(): void {
-    if (pipelineInterval !== null) {
-      clearInterval(pipelineInterval);
-      pipelineInterval = null;
-    }
-  }
-
-  // Walk Key Gen › Sign › Build HNP › LLL, one rung every ~300ms, so the sequence is
-  // shown as a process. The last step (Extract Key) stays active until the worker
-  // returns the real result, so we never fake the outcome — only the ordering reveal.
-  function startPipelineTimer(): void {
-    stopPipelineTimer();
-    state.pipelineStage = 0;
-    const lastAdvanceable = PIPELINE_STEPS.length - 1; // stop before the final step
-    pipelineInterval = setInterval(() => {
-      if (state.pipelineStage < lastAdvanceable) {
-        state.pipelineStage += 1;
-        const pipelineEl = root.querySelector('.attack-pipeline');
-        if (pipelineEl && state.loading) {
-          pipelineEl.outerHTML = renderPipeline('running', state.pipelineStage);
-        }
-      } else {
-        stopPipelineTimer();
-      }
-    }, 300);
-  }
-
   const queueAnalysis = (config: AppConfigView) => {
     state.config = normalizeConfig(config);
     saveConfig(state.config);
     state.loading = true;
+    state.analysis = null;
     state.error = null;
     state.elapsedMs = 0;
     state.activeStep = 'sign';
@@ -799,7 +749,6 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     analysisWorker = createAnalysisWorker();
     rerender();
     startElapsedTimer();
-    startPipelineTimer();
     const request: AnalysisRequest = {
       requestId: activeRequestId,
       config: state.config,

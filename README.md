@@ -64,6 +64,10 @@ npm run dev
 
 ## Recovery checks
 
+The analysis strip marks completed steps from the returned evidence. The
+no-leakage control skips lattice construction, reduction, and extraction.
+The repeated-nonce scenario uses its own check and skips the lattice steps.
+
 `npm test` runs the seeded MSB-leak transcript through both the app's recovery
 path and `verification/solve_hnp.py`, a separate Python HNP lattice solver.
 The test compares their recovered scalars with the signing key and public key.
