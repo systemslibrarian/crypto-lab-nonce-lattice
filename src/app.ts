@@ -604,7 +604,7 @@ function renderApp(state: AppState): string {
           </div>
           ${renderPipeline(config, analysis, loading)}
           <p class="scenario-line">${scenarioDescription(config)}</p>
-          <p class="summary-line">${summary}</p>
+          <p class="summary-line" role="status">${summary}</p>
         </div>
 
       </div>
@@ -612,6 +612,7 @@ function renderApp(state: AppState): string {
         ${renderConfigPanel(config)}
         <div id="feasibility-slot" class="span-two">${renderFeasibility(config, curveMap[config.curve] ?? secp256k1Curve, state.sweep)}</div>
         ${renderEcdsaCallout()}
+        <div class="analysis-evidence">
         ${/* Gated on `!error` as well as `analysis`: the step PANELS are replaced by
              the failure section in the error branch, so rendering the tabs there
              leaves every `aria-controls` pointing at an id that does not exist —
@@ -629,6 +630,7 @@ function renderApp(state: AppState): string {
         </div>` : ''}
         ${analysisBody}
         ${renderHowItWorks(config, analysis)}
+        </div>
         <details class="history-section span-two">
           <summary><span class="history-eyebrow">History &amp; context</span> Real-world case studies, timeline, and related labs</summary>
           <div class="history-body">
@@ -659,6 +661,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     sweep: { plan: null, probes: [], running: false, error: null, columns: [] },
   };
   let activeRequestId = 0;
+  let analysisRetired = false;
   let analysisWorker = createAnalysisWorker();
   let elapsedInterval: ReturnType<typeof setInterval> | null = null;
   let elapsedStart = 0;
@@ -703,7 +706,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       rerender();
     });
     worker.addEventListener('error', () => {
-      if (!state.loading) {
+      if (worker !== analysisWorker || !state.loading) {
         return;
       }
 
@@ -738,6 +741,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
 
   const queueAnalysis = (config: AppConfigView) => {
     state.config = normalizeConfig(config);
+    analysisRetired = false;
     saveConfig(state.config);
     state.loading = true;
     state.analysis = null;
@@ -755,6 +759,22 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     };
     analysisWorker.postMessage(request);
   };
+
+  function retireAnalysis(): void {
+    if (analysisRetired) return;
+    analysisRetired = true;
+    activeRequestId += 1;
+    analysisWorker.terminate();
+    stopElapsedTimer();
+    state.analysis = null;
+    state.loading = false;
+    state.error = null;
+    root.querySelector<HTMLElement>('.attack-pipeline')!.hidden = true;
+    root.querySelector<HTMLElement>('.analysis-evidence')!.hidden = true;
+    const meta = root.querySelector<HTMLElement>('.meta-panel');
+    if (meta) meta.hidden = true;
+    root.querySelector<HTMLElement>('.summary-line')!.textContent = 'Settings changed. Submit the new settings to run an analysis.';
+  }
 
   /** Identity of a painted gauge: the config it was drawn for plus a counter that
    *  ticks whenever the sweep state changes. Repainting is skipped when neither
@@ -896,6 +916,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       const scenario = root.querySelector<HTMLParagraphElement>('.scenario-line');
       const updatePreview = () => {
         const config = readConfig(form);
+        if (JSON.stringify(config) !== JSON.stringify(state.config)) retireAnalysis();
         if (scenario) scenario.textContent = scenarioDescription(config);
         paintFeasibility(config);
       };

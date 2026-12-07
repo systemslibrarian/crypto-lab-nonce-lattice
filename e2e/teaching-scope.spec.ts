@@ -1,6 +1,37 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('editing draft settings retires analysis and preserves the focused input', async ({ page }) => {
+  await page.addInitScript(() => {
+    class HeldWorker extends EventTarget {
+      postMessage(request: { requestId: number }): void {
+        window.addEventListener('late-classroom-reply', () => {
+          this.dispatchEvent(new MessageEvent('message', { data: { requestId: request.requestId, error: 'Reply from the previous run' } }));
+        }, { once: true });
+      }
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: HeldWorker });
+  });
+  await page.goto('.');
+  await expect(page.locator('.loading-label')).toBeVisible();
+  const count = page.getByLabel('Signature Count');
+  await count.fill('17');
+  await page.evaluate(() => window.dispatchEvent(new Event('late-classroom-reply')));
+  await expect(count).toHaveValue('17');
+  await expect(count).toBeFocused();
+  await expect(page.locator('.summary-line')).toContainText('Settings changed');
+  await expect(page.getByRole('group', { name: 'Analysis steps' })).toBeHidden();
+  await expect(page.locator('.analysis-evidence')).toBeHidden();
+  await expect(page.locator('.recovery-banner')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Generate Attack' }).click();
+  await expect(count).toHaveValue('17');
+  await expect(page.locator('.loading-label')).toBeVisible();
+  const result = await new AxeBuilder({ page }).include('.hero-copy').include('.config-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
 test('the deterministic control distinguishes repeat signing from RNG failure', async ({ page }) => {
   await page.addInitScript(() => {
     class PausedWorker extends EventTarget {

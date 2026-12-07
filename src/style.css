@@ -746,6 +746,9 @@ summary {
 }
 
 /* ── Attack pipeline ─────────────────────────────────────────── */
+.analysis-evidence:not([hidden]) { display: contents; }
+.attack-pipeline[hidden], .meta-panel[hidden] { display: none; }
+
 .attack-pipeline {
   display: flex;
   align-items: center;
