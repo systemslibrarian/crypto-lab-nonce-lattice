@@ -10,11 +10,11 @@ export function renderConfigPanel(config: AppConfigView): string {
           <h2>Configuration</h2>
         </div>
         <div class="preset-row" role="group" aria-label="Scenario presets">
-          <button class="preset-button" type="button" data-preset="fast-msb" title="24 MSBs — fastest recovery">⚡ MSB Demo</button>
-          <button class="preset-button" type="button" data-preset="fast-lsb" title="24 LSBs — sub-second recovery">⚡ LSB Demo</button>
+          <button class="preset-button" type="button" data-preset="fast-msb" title="Classroom preset with known high bits">⚡ MSB Demo</button>
+          <button class="preset-button" type="button" data-preset="fast-lsb" title="Classroom preset with known low bits">⚡ LSB Demo</button>
           <button class="preset-button" type="button" data-preset="p256-prefix" title="P-256 with fixed prefix nonces">🔒 P-256 Prefix</button>
           <button class="preset-button" type="button" data-preset="ps3" title="Same nonce reuse — 2 signatures enough">🎮 PS3 Bug</button>
-          <button class="preset-button" type="button" data-preset="defender" title="RFC 6979 — attack should fail">🛡 Defender</button>
+          <button class="preset-button" type="button" data-preset="defender" title="RFC 6979 comparison with no nonce bits supplied">🛡 Defender</button>
         </div>
       </div>
       <form id="attack-config-form" class="config-grid">

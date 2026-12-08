@@ -41,6 +41,9 @@ test('the deterministic control distinguishes repeat signing from RNG failure', 
     Object.defineProperty(window, 'Worker', { value: PausedWorker });
   });
   await page.goto('.');
+  await expect(page.getByRole('button', { name: /MSB Demo/ })).toHaveAttribute('title', 'Classroom preset with known high bits');
+  await expect(page.getByRole('button', { name: /LSB Demo/ })).toHaveAttribute('title', 'Classroom preset with known low bits');
+  await expect(page.getByRole('button', { name: /Defender/ })).toHaveAttribute('title', 'RFC 6979 comparison with no nonce bits supplied');
   await page.locator('[data-preset="defender"]').click();
   const pipeline = page.getByRole('group', { name: 'Analysis steps' });
   await expect(pipeline).toContainText('Build HNP: Skipped');
