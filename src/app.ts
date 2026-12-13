@@ -828,6 +828,11 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       return;
     }
 
+    state.sweep.columns = state.sweep.columns.filter((column) =>
+      column.signatureCount !== plan.signatureCount ||
+      column.curveId !== plan.curveId ||
+      column.leakMode !== plan.leakMode,
+    );
     state.sweep.running = true;
     sweepRevision += 1;
     paintFeasibility(normalized);
@@ -837,7 +842,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     sweepWorker?.terminate();
     sweepWorker = new Worker(new URL('./boundary-worker.ts', import.meta.url), { type: 'module' });
     sweepWorker.addEventListener('message', (event: MessageEvent<SweepProgress>) => {
-      if (event.data.sweepId !== id) return;
+      if (id !== sweepId || event.data.sweepId !== id || !state.sweep.running) return;
       sweepRevision += 1;
       if (event.data.probe) {
         state.sweep.probes = [...state.sweep.probes, event.data.probe as ProbeResult];
@@ -848,7 +853,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       if (event.data.done) {
         state.sweep.running = false;
         const finishedPlan = state.sweep.plan;
-        if (finishedPlan && !event.data.error) {
+        if (finishedPlan && !state.sweep.error && state.sweep.probes.length === finishedPlan.levels.length) {
           const summary = summarizeSweep(finishedPlan, state.sweep.probes);
           if (summary.measuredBits !== null) {
             const column: MeasuredColumn = {
@@ -858,27 +863,18 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
               measuredBits: summary.measuredBits,
               measuredRate: summary.measuredRate ?? 0,
             };
-            state.sweep.columns = [
-              ...state.sweep.columns.filter(
-                (c) =>
-                  !(
-                    c.signatureCount === column.signatureCount &&
-                    c.curveId === column.curveId &&
-                    c.leakMode === column.leakMode
-                  ),
-              ),
-              column,
-            ];
+            state.sweep.columns.push(column);
           }
         }
       }
-      paintFeasibility(normalized);
+      paintFeasibility(currentConfig());
     });
     sweepWorker.addEventListener('error', () => {
+      if (id !== sweepId || !state.sweep.running) return;
       state.sweep.running = false;
       state.sweep.error = 'The boundary sweep worker failed.';
       sweepRevision += 1;
-      paintFeasibility(normalized);
+      paintFeasibility(currentConfig());
     });
 
     const request: SweepRequest = {

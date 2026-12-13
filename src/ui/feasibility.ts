@@ -149,7 +149,7 @@ function renderSweep(config: AppConfigView, curve: CurveContext, sweep: SweepVie
     })
     .join('');
 
-  const complete = sweep.probes.length === plan.levels.length;
+  const complete = !sweep.error && sweep.probes.length === plan.levels.length;
   const summary = complete ? summarizeSweep(plan, sweep.probes) : null;
 
   let verdict = '';
@@ -159,7 +159,7 @@ function renderSweep(config: AppConfigView, curve: CurveContext, sweep: SweepVie
     const parts: string[] = [];
     if (summary.measuredBits === null) {
       parts.push(
-        `Across ${summary.totalRuns} real attacks, no leak size in this ladder recovered the key on at least half its runs (${summary.totalRecovered} recoveries in total). The boundary for ${plan.signatureCount} signatures sits above ${plan.levels[plan.levels.length - 1]} bits, higher than the drawn curve predicted (${plan.practical.toFixed(1)}).`,
+        `Across ${summary.totalRuns} real attacks, no leak size in this ladder recovered the key on at least half its runs (${summary.totalRecovered} recoveries in total). This sample did not locate a 50% boundary for ${plan.signatureCount} signatures. It leaves untested leak sizes and the underlying recovery probabilities unresolved.`,
       );
     } else {
       const gap = summary.gapToPractical ?? 0;
@@ -170,7 +170,7 @@ function renderSweep(config: AppConfigView, curve: CurveContext, sweep: SweepVie
             ? `sits ${Math.abs(gap).toFixed(1)} bits BELOW the drawn practical curve (${plan.practical.toFixed(1)} bits) — the float-LLL did better than the drawn margin predicted`
             : `sits ${gap.toFixed(1)} bits ABOVE the drawn practical curve (${plan.practical.toFixed(1)} bits) — the drawn margin was optimistic`;
       parts.push(
-        `Measured boundary: <strong>${summary.measuredBits} bits</strong> at ${plan.signatureCount} signatures (${Math.round((summary.measuredRate ?? 0) * 100)}% of runs recovered). That ${direction}. Bit-count guide: ${plan.floor.toFixed(1)} bits.`,
+        `Measured boundary: <strong>${summary.measuredBits} bits</strong> at ${plan.signatureCount} signatures (${Math.round((summary.measuredRate ?? 0) * 100)}% of runs recovered). This is the lowest tested leak size that reached 50% in this sample. That ${direction}. Bit-count guide: ${plan.floor.toFixed(1)} bits.`,
       );
     }
     if (summary.rampBits.length > 0) {
