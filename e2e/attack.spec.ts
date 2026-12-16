@@ -330,7 +330,7 @@ test('RFC 6979 defender: the attack fails cleanly and says why', async ({ page }
 
   const build = await step(page, 'build');
   await expect(build.locator('.workflow-diagnostic')).toContainText(
-    'RFC6979 defender mode is working as intended',
+    'This RFC 6979 control supplied no side-channel nonce bits and skipped key recovery',
   );
 });
 
@@ -361,7 +361,7 @@ test('lower-budget config: below the bit-count guide the run fails and explains 
 
   const build = await step(page, 'build');
   await expect(build.locator('.workflow-diagnostic')).toContainText(
-    'not enough signatures for this leakage level',
+    'The settings alone do not identify why',
   );
 });
 

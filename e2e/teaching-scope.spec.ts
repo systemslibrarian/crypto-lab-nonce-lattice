@@ -197,3 +197,44 @@ test('history, live model controls, and related links preserve their scope', asy
     .analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('an unconfirmed result does not infer a cause from the configured sample count', async ({ page }) => {
+  await page.addInitScript(() => {
+    class ReportOnlyWorker extends EventTarget {
+      postMessage({ requestId }: { requestId: number }): void {
+        // Deliver a classroom UI fixture without running signing or recovery.
+        setTimeout(() => this.dispatchEvent(new MessageEvent('message', {
+          data: { requestId, analysis: {
+            curveId: 'secp256k1',
+            privateKey: 1n,
+            publicKey: new Uint8Array(),
+            signatures: [],
+            recovery: { recoveredKey: null, matches: false, trace: { mode: 'embedding', diagnostics: [] } },
+            verificationPassed: false,
+            byteMatch: false,
+            elapsedMs: 0,
+          } },
+        })), 0);
+      }
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: ReportOnlyWorker });
+  });
+  await page.goto('.');
+  await page.getByLabel('Signature Count').fill('4');
+  await page.getByRole('button', { name: 'Generate Attack' }).click();
+  await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
+  await page.locator('[data-step-tab="build"]').click();
+  const diagnosis = page.locator('.workflow-diagnostic');
+  await expect(diagnosis).toContainText('The settings alone do not identify why');
+
+  await page.getByRole('button', { name: /PS3 Bug/ }).click();
+  await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
+  await page.locator('[data-step-tab="build"]').click();
+  await expect(diagnosis).toContainText('The nonce-reuse check did not confirm a matching key');
+
+  await page.getByRole('button', { name: /Defender/ }).click();
+  await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
+  await page.locator('[data-step-tab="build"]').click();
+  await expect(diagnosis).toContainText('no side-channel nonce bits');
+});

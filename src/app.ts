@@ -328,21 +328,11 @@ function renderCrossReferences(): string {
   `;
 }
 
-function classifyFailureReason(config: AppConfigView, analysis: AnalysisBundle): string {
-  if (config.leakMode === 'rfc6979') return 'defender-mode';
-  if (config.leakMode === 'fixed-constant') return 'lattice-failure';
-  if (config.signatureCount < 8 || config.leakedBits < 12) return 'not-enough-signatures';
-  void analysis;
-  return 'lattice-failure';
-}
-
-/** Revives the authored Attack Path / Defense Path scaffolding (dead code until now)
- *  and, on a failed run, surfaces the matching plain-language diagnostic. This is the
- *  step-by-step map of the whole attack the panel labels only hint at. */
 function renderAttackWorkflow(config: AppConfigView, analysis: AnalysisBundle | null): string {
-  const failed = analysis !== null && analysis.recovery.recoveredKey === null;
-  const diagnostic = failed
-    ? `<p class="workflow-diagnostic" role="status">${getDiagnostic(classifyFailureReason(config, analysis))}</p>`
+  const mode = config.leakMode === 'rfc6979' ? 'defender'
+    : usesNonceReusePath(config, analysis) ? 'reuse' : 'lattice';
+  const diagnostic = analysis && !analysis.byteMatch
+    ? `<p class="workflow-diagnostic" role="status">${getDiagnostic(mode)}</p>`
     : '';
   return `
     <section class="panel span-two workflow-panel">
