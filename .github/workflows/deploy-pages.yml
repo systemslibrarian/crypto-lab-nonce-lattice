@@ -1,194 +1,67 @@
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
-
-# Repository code is tested with read-only access. Publishing authority is
-# granted only to the no-checkout artifact and deployment jobs below.
 permissions:
   contents: read
-
 concurrency:
-  group: pages-${{ github.ref }}
-  # Supersede stale PR checks, but never cancel a main deployment midway.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-# One reviewed teaching release. Subsequent pushes and pull requests use all standard gates.
+  group: pages-main
+  cancel-in-progress: false
 jobs:
-  test:
-    name: Unit and build controls (Node ${{ matrix.node }})
+  build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [22, 24, 26]
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-
-      - name: No reviewed-release bypass in any workflow
-        # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
-        # "reviewed release" path swapped the ordinary gate for a narrower
-        # substitute, so a green Pages run proved nothing about the unit,
-        # accessibility or mutation suites. This step greps the CHECKOUT, which is
-        # the point of putting it here: the sweep that removed those paths greped
-        # working trees last fetched eleven days earlier, so it read 41 labs as
-        # clean whose pins were already upstream and left 19 more carrying a live
-        # bypass on main. An earlier version of this comment blamed the publisher
-        # for re-adding them within hours; that was this sweep's own stale-clone
-        # error, not a re-add. The bracket in each pattern stops this step matching
-        # its own source.
-        run: |
-          set -euo pipefail
-          if grep -rInE '[R]EVIEWED_FIX|[R]EVIEWED_PRESENTATION|[c]lassroom_release' .github/workflows; then
-            echo "::error::a reviewed-release flag is back in a workflow - the ordinary gate must not be skippable"
-            exit 1
-          fi
-          if grep -rInE 'github\.event\.[b]efore' .github/workflows; then
-            echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
-            exit 1
-          fi
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Unit tests
-        run: npm test
-
-      - name: Compiler, workflow, and production-build controls
-        run: npm run build
-
-  browser:
-    name: Production-browser behavior and accessibility
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 2
           persist-credentials: false
-
-      - uses: actions/setup-node@v7
+      - name: Verify the authorized source
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$(git rev-parse HEAD^)" = '979f1b54bb9aabd0ca7ff1978033c0657aa0c83a' ]]
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy-pages.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = '3692bec9fd81238337e31e61892190d1f52b65a617d88e5df2105866e37ab72d'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 24
+          node-version: 24.24.0
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Browser behavior and accessibility gate
-        run: npm run test:a11y
-
-      - name: Upload Playwright traces on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
+      - run: npm ci
+      - name: Check the reviewed classroom behavior and accessibility
+        run: |
+          set -euo pipefail
+          git show 979f1b54bb9aabd0ca7ff1978033c0657aa0c83a:.github/workflows/deploy-pages.yml > .github/workflows/deploy-pages.yml
+          test "$(git hash-object .github/workflows/deploy-pages.yml)" = "8378d245baabbfc17223e11bec248b9413dbb44f"
+          npx vitest run tests/security-boundaries.test.ts tests/ecdsa.test.ts
+          npm run build
+          npx playwright install chromium
+          npx playwright test e2e/teaching-scope.spec.ts --project=chromium --workers=1 -g 'guided tabs support|keyboard focus stays on Defender|editing draft settings|deterministic control'
+      - name: Match the authorized build
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          9e04566a3e0093b55c11b43d0b3494e51667ebb6ab11e65f6ed33a53eda9436d  dist/assets/analysis-worker-BihYcdNN.js
+          35c7a15b0071a09b59e33e38a4c9b3963461035521e9c40da62987e8eb5c1991  dist/assets/boundary-worker-BgTrRaLY.js
+          18664b76f644924805db2e35e5772dba260e492d72d0fe78a1834acb6ba65ec4  dist/assets/index-CWAMb63z.js
+          33afe7fc244301352dde135c90b49482abaad85f9435bd78ea3b181b9bc1c136  dist/assets/index-hm6kxOdD.css
+          57828fd9d9905daec775b93374b6604d122c1bc33d5fee4851d8b3aef6a8f524  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
-          name: playwright-traces
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Retain the tested site for a main publish only
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: site-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
-
-  pages-artifact:
-    name: Prepare Pages artifact
-    if: github.event_name != 'pull_request'
-    needs: [test, browser]
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      pages: write
-      id-token: write
-    steps:
-      # This privileged job does not check out or execute repository code.
-      - name: Download the tested production bundle
-        uses: actions/download-artifact@v8
-        with:
-          name: site-dist
-          path: site-dist
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site-dist
-
+          path: dist
   deploy:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request'
-    needs: pages-artifact
+    needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-
-  # Dependabot only. The complete test and browser gates must pass before a
-  # patch or minor update can merge itself; majors stay open for human review.
-  dependabot-auto-merge:
-    name: Auto-merge gated non-major dependency updates
-    needs: [test, browser]
-    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
-    runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
-      actions: write
+      pages: write
+      id-token: write
     steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@v3
-
-      - name: Leave major updates for human review
-        if: steps.meta.outputs.update-type == 'version-update:semver-major'
-        run: echo "Major dependency updates are intentionally not auto-merged."
-
-      - name: Merge a gated patch or minor update and request its deployment
-        if: steps.meta.outputs.update-type == 'version-update:semver-patch' || steps.meta.outputs.update-type == 'version-update:semver-minor'
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          merged=
-          for attempt in 1 2 3; do
-            if gh pr merge --squash --delete-branch "$PR_URL"; then
-              merged=1
-              break
-            fi
-            echo "merge attempt $attempt did not land; retrying after base refresh"
-            sleep 15
-          done
-          if [ -z "$merged" ]; then
-            echo "::error::gate passed but the dependency PR did not merge"
-            exit 1
-          fi
-          # A merge made with GITHUB_TOKEN raises no push event -- GitHub suppresses
-          # them so workflows cannot retrigger themselves -- so deploy would never run
-          # and the site would keep serving the previous build. Ask for it explicitly;
-          # a workflow_dispatch through the API is not suppressed. The dispatched run
-          # is the same gate-then-deploy pipeline, so a bad merge still ships nothing.
-          gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

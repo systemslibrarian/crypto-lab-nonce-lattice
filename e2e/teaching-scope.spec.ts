@@ -198,7 +198,7 @@ test('history, live model controls, and related links preserve their scope', asy
   expect(result.violations).toEqual([]);
 });
 
-test('an unconfirmed result does not infer a cause from the configured sample count', async ({ page }) => {
+test('guided tabs support keyboard navigation and an unconfirmed result does not infer its cause', async ({ page }) => {
   await page.addInitScript(() => {
     class ReportOnlyWorker extends EventTarget {
       postMessage({ requestId }: { requestId: number }): void {
@@ -224,7 +224,26 @@ test('an unconfirmed result does not infer a cause from the configured sample co
   await page.getByLabel('Signature Count').fill('4');
   await page.getByRole('button', { name: 'Generate Attack' }).click();
   await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
-  await page.locator('[data-step-tab="build"]').click();
+  const tabs = page.getByRole('tablist', { name: 'Guided attack walkthrough' });
+  const sign = tabs.getByRole('tab', { name: '1 · Sign' });
+  const build = tabs.getByRole('tab', { name: '2 · Build HNP' });
+  const extract = tabs.getByRole('tab', { name: '4 · Extract' });
+  await sign.press('ArrowRight');
+  await expect(build).toBeFocused();
+  await expect(build).toHaveAttribute('aria-selected', 'true');
+  await expect(sign).toHaveAttribute('tabindex', '-1');
+  await build.press('End');
+  await expect(extract).toBeFocused();
+  await extract.press('ArrowRight');
+  await expect(sign).toBeFocused();
+  await sign.press('ArrowRight');
+  const activePanel = page.getByRole('tabpanel', { name: '2 · Build HNP' });
+  await expect(activePanel).toBeVisible();
+  await build.press('Tab');
+  await expect(activePanel).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('.analysis-evidence')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
   const diagnosis = page.locator('.workflow-diagnostic');
   await expect(diagnosis).toContainText('The settings alone do not identify why');
 

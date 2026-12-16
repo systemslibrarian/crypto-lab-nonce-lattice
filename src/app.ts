@@ -433,7 +433,7 @@ function renderStepTabs(activeKey: string): string {
   const tabs = GUIDED_STEPS.map((step, i) => {
     const active = step.key === activeKey;
     return `<button class="step-tab${active ? ' active' : ''}" type="button" role="tab"
-      aria-selected="${active ? 'true' : 'false'}" data-step-tab="${step.key}"
+      aria-selected="${active ? 'true' : 'false'}" tabindex="${active ? '0' : '-1'}" data-step-tab="${step.key}"
       id="step-tab-${step.key}" aria-controls="step-panel-${step.key}">${step.label}</button>${
       i < GUIDED_STEPS.length - 1 ? '<span class="step-tab-arrow" aria-hidden="true">›</span>' : ''
     }`;
@@ -446,7 +446,7 @@ function renderGuidedStep(key: string, activeKey: string, body: string): string 
   const hidden = key !== activeKey;
   return `
     <div class="step-panel${hidden ? ' step-hidden' : ''}" id="step-panel-${key}"
-         role="tabpanel" aria-labelledby="step-tab-${key}"${hidden ? ' hidden' : ''}>
+         role="tabpanel" aria-labelledby="step-tab-${key}" tabindex="0"${hidden ? ' hidden' : ''}>
       <p class="step-blurb">${step.blurb}</p>
       <div class="step-grid">${body}</div>
     </div>
@@ -925,22 +925,38 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
 
     // Guided walkthrough step tabs: switch which step panel is visible without a full
     // re-render (so we don't re-run the attack or restart the LLL animation unnecessarily).
-    const stepTabs = root.querySelectorAll<HTMLButtonElement>('[data-step-tab]');
-    stepTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const key = tab.dataset.stepTab;
-        if (!key) return;
-        state.activeStep = key;
-        stepTabs.forEach((t) => {
-          const selected = t.dataset.stepTab === key;
-          t.classList.toggle('active', selected);
-          t.setAttribute('aria-selected', selected ? 'true' : 'false');
-        });
-        root.querySelectorAll<HTMLElement>('.step-panel').forEach((panel) => {
-          const show = panel.id === `step-panel-${key}`;
-          panel.classList.toggle('step-hidden', !show);
-          panel.hidden = !show;
-        });
+    const stepTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-step-tab]'));
+    const selectStep = (tab: HTMLButtonElement) => {
+      const key = tab.dataset.stepTab;
+      if (!key) return;
+      state.activeStep = key;
+      stepTabs.forEach((candidate) => {
+        const selected = candidate === tab;
+        candidate.classList.toggle('active', selected);
+        candidate.setAttribute('aria-selected', String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+      });
+      root.querySelectorAll<HTMLElement>('.step-panel').forEach((panel) => {
+        const show = panel.id === `step-panel-${key}`;
+        panel.classList.toggle('step-hidden', !show);
+        panel.hidden = !show;
+      });
+    };
+    stepTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectStep(tab));
+      tab.addEventListener('keydown', (event) => {
+        let next: number;
+        switch (event.key) {
+          case 'ArrowLeft': next = (index + stepTabs.length - 1) % stepTabs.length; break;
+          case 'ArrowRight': next = (index + 1) % stepTabs.length; break;
+          case 'Home': next = 0; break;
+          case 'End': next = stepTabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        const nextTab = stepTabs[next]!;
+        selectStep(nextTab);
+        nextTab.focus();
       });
     });
 
