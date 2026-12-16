@@ -887,6 +887,18 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
   }
 
   const rerender = () => {
+    const focused = document.activeElement;
+    let focusSelector: string | null = null;
+    if (focused instanceof HTMLElement && root.contains(focused)) {
+      if (focused.dataset.preset) {
+        focusSelector = `[data-preset="${CSS.escape(focused.dataset.preset)}"]`;
+      } else if (focused.closest('#attack-config-form')) {
+        const name = focused.getAttribute('name');
+        focusSelector = name
+          ? `#attack-config-form [name="${CSS.escape(name)}"]`
+          : '#attack-config-form button[type="submit"]';
+      }
+    }
     root.innerHTML = renderApp(state);
     lastPaintKey = paintKey(state.config);
 
@@ -957,6 +969,7 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
       });
     });
 
+    if (focusSelector) root.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
     onRender?.();
   };
 

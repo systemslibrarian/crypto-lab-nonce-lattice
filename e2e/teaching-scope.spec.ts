@@ -1,6 +1,39 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('keyboard focus stays on Defender and submit through a configuration redraw', async ({ page }) => {
+  await page.addInitScript(() => {
+    class PausedWorker extends EventTarget {
+      postMessage({ requestId }: { requestId: number }): void {
+        window.addEventListener('complete-classroom-request', () => {
+          this.dispatchEvent(new MessageEvent('message', {
+            data: { requestId, error: 'Classroom worker test result' },
+          }));
+        }, { once: true });
+      }
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: PausedWorker });
+  });
+  await page.goto('.');
+  const defender = page.getByRole('button', { name: /Defender/ });
+  await defender.press('Enter');
+  await expect(defender).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Analysis steps' })).toContainText('LLL Reduce: Skipped');
+  await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-request')));
+  await expect(page.locator('.summary-line')).toContainText('Classroom worker test result');
+  await expect(defender).toBeFocused();
+
+  const submit = page.getByRole('button', { name: 'Generate Attack' });
+  await submit.press('Enter');
+  await expect(submit).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-request')));
+  await expect(submit).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('.config-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('editing draft settings retires analysis and preserves the focused input', async ({ page }) => {
   await page.addInitScript(() => {
     class HeldWorker extends EventTarget {
