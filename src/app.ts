@@ -187,7 +187,7 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
 
   const statusExplanation = analysis
     ? noLeakageControl
-      ? 'Result: the no-leakage control provides no evidence for a lattice recovery attempt.'
+      ? 'Result: this control supplied no nonce bits. The lattice recovery stages were skipped.'
       : analysis.byteMatch
         ? `Result: recovered key candidate verified against Q = dG in ${analysis.elapsedMs} ms.`
         : 'Result: no valid private key candidate matched the public key for this parameter set.'
@@ -500,7 +500,7 @@ function renderApp(state: AppState): string {
                 <h2>Ready to run</h2>
               </div>
             </div>
-            <p class="muted">Select a scenario preset or click Generate Attack to run the full nonce-lattice workflow.</p>
+            <p class="muted">Select a preset or choose Run scenario. The analysis uses the steps for that scenario.</p>
           </section>
         `
         : [
@@ -912,7 +912,14 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     // Refresh the setting description and gauge without starting a new analysis.
     if (form) {
       const scenario = root.querySelector<HTMLParagraphElement>('.scenario-line');
+      const leakMode = form.querySelector<HTMLSelectElement>('select[name="leakMode"]')!;
+      const leakInputs = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-leak-input]');
+      const syncLeakInputs = () => {
+        for (const input of leakInputs) input.disabled = leakMode.value === 'rfc6979';
+      };
+      syncLeakInputs();
       const updatePreview = () => {
+        syncLeakInputs();
         const config = readConfig(form);
         if (JSON.stringify(config) !== JSON.stringify(state.config)) retireAnalysis();
         if (scenario) scenario.textContent = scenarioDescription(config);

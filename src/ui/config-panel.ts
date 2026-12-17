@@ -32,12 +32,12 @@ export function renderConfigPanel(config: AppConfigView): string {
             <option value="lsb" ${config.leakMode === 'lsb' ? 'selected' : ''}>LSB leak — bottom bits known</option>
             <option value="fixed-prefix" ${config.leakMode === 'fixed-prefix' ? 'selected' : ''}>Fixed prefix — shared top bits</option>
             <option value="fixed-constant" ${config.leakMode === 'fixed-constant' ? 'selected' : ''}>Reused nonce — PS3-style</option>
-            <option value="rfc6979" ${config.leakMode === 'rfc6979' ? 'selected' : ''}>RFC 6979 — no-leakage control</option>
+            <option value="rfc6979" ${config.leakMode === 'rfc6979' ? 'selected' : ''}>RFC 6979 — no nonce bits supplied</option>
           </select>
         </label>
         <label>
           <span>Leak Size (bits)</span>
-          <input name="leakedBits" type="number" min="0" max="32" value="${config.leakedBits}" />
+          <input name="leakedBits" type="number" min="0" max="32" value="${config.leakedBits}" data-leak-input />
         </label>
         <label>
           <span>Signature Count</span>
@@ -45,16 +45,16 @@ export function renderConfigPanel(config: AppConfigView): string {
         </label>
         <label>
           <span>Fixed Prefix Variant</span>
-          <select name="fixedPrefixVariant">
+          <select name="fixedPrefixVariant" data-leak-input>
             <option value="random-tail" ${config.fixedPrefixVariant === 'random-tail' ? 'selected' : ''}>Same top bits, random tail</option>
             <option value="constant-nonce" ${config.fixedPrefixVariant === 'constant-nonce' ? 'selected' : ''}>Fully constant nonce</option>
           </select>
         </label>
         <label>
           <span>Fixed Prefix (hex, optional)</span>
-          <input name="fixedPrefixValue" type="text" value="${escapeHtml(config.fixedPrefixValue)}" placeholder="e.g. deadbeef" inputmode="text" autocomplete="off" spellcheck="false" />
+          <input name="fixedPrefixValue" type="text" value="${escapeHtml(config.fixedPrefixValue)}" placeholder="e.g. deadbeef" inputmode="text" autocomplete="off" spellcheck="false" data-leak-input />
         </label>
-        <button class="primary-button" type="submit">▶ Generate Attack</button>
+        <button class="primary-button" type="submit">▶ Run scenario</button>
       </form>
     </section>
   `;

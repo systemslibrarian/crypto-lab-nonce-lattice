@@ -65,7 +65,9 @@ npm run dev
 ## Recovery checks
 
 The analysis strip marks completed steps from the returned evidence. The
-no-leakage control skips lattice construction, reduction, and extraction.
+RFC 6979 control supplies no nonce bits and skips lattice construction,
+reduction, and extraction. Leak size and fixed-prefix controls are inactive
+while this mode is selected.
 The repeated-nonce scenario uses its own check and skips the lattice steps.
 
 `npm test` runs the seeded MSB-leak transcript through both the app's recovery

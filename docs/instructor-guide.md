@@ -1,7 +1,7 @@
 # Instructor Guide
 
 ## Suggested Exercises
-- Choose **Defender** and identify which analysis stages the no-leakage control skips. Explain why deterministic signing still needs side-channel defenses.
+- Choose **Defender** and identify why the control supplies no nonce bits and skips the lattice stages. Explain why deterministic signing still needs side-channel defenses.
 - Change **Leak Size (bits)** and **Signature Count**. Predict the feasibility marker before changing each control, and explain the limits of the two heuristic guides.
 - Compare the classroom assumptions for known high bits, known low bits, a shared prefix, and nonce reuse. Distinguish bits supplied directly by the lesson from a measurement inferred from timing.
 - Use the **History & Context** section to compare the evidence reported in two historical cases.

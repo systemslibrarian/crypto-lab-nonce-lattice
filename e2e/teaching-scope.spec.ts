@@ -24,7 +24,7 @@ test('keyboard focus stays on Defender and submit through a configuration redraw
   await expect(page.locator('.summary-line')).toContainText('Classroom worker test result');
   await expect(defender).toBeFocused();
 
-  const submit = page.getByRole('button', { name: 'Generate Attack' });
+  const submit = page.getByRole('button', { name: 'Run scenario' });
   await submit.press('Enter');
   await expect(submit).toBeFocused();
   await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-request')));
@@ -57,7 +57,7 @@ test('editing draft settings retires analysis and preserves the focused input', 
   await expect(page.getByRole('group', { name: 'Analysis steps' })).toBeHidden();
   await expect(page.locator('.analysis-evidence')).toBeHidden();
   await expect(page.locator('.recovery-banner')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Generate Attack' }).click();
+  await page.getByRole('button', { name: 'Run scenario' }).click();
   await expect(count).toHaveValue('17');
   await expect(page.locator('.loading-label')).toBeVisible();
   const result = await new AxeBuilder({ page }).include('.hero-copy').include('.config-panel')
@@ -93,6 +93,40 @@ test('the deterministic control distinguishes repeat signing from RNG failure', 
   await expect(page.locator('.recovery-banner')).toHaveCount(0);
   const result = await new AxeBuilder({ page }).include('.explain-panel')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('deterministic signing ignores leak inputs and submits the control without nonce bits', async ({ page }) => {
+  await page.addInitScript(() => {
+    class PausedWorker extends EventTarget {
+      postMessage({ config }: { config: { leakMode: string; leakedBits: number } }): void {
+        document.body.dataset.classroomRequest = `${config.leakMode}:${config.leakedBits}`;
+      }
+      terminate(): void {}
+    }
+    Object.defineProperty(window, 'Worker', { value: PausedWorker });
+  });
+  await page.goto('.');
+  const mode = page.getByLabel('Leak Mode');
+  const size = page.getByLabel('Leak Size (bits)');
+  await size.fill('99');
+  await mode.selectOption('rfc6979');
+  await expect(size).toBeDisabled();
+  await expect(page.getByLabel('Fixed Prefix Variant')).toBeDisabled();
+  await expect(page.getByLabel('Fixed Prefix (hex, optional)')).toBeDisabled();
+  await expect(mode.locator('option:checked')).toHaveText('RFC 6979 — no nonce bits supplied');
+  await mode.selectOption('msb');
+  await expect(size).toBeEnabled();
+  await expect(size).toHaveValue('99');
+  await mode.selectOption('rfc6979');
+  const submit = page.getByRole('button', { name: 'Run scenario' });
+  await submit.press('Enter');
+  await expect(submit).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-classroom-request', 'rfc6979:0');
+  await expect(page.getByRole('group', { name: 'Analysis steps' })).toContainText('LLL Reduce: Skipped');
+  await expect(page.locator('.recovery-banner')).toHaveCount(0);
+  const result = await new AxeBuilder({ page }).include('.config-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });
 
@@ -222,7 +256,7 @@ test('guided tabs support keyboard navigation and an unconfirmed result does not
   });
   await page.goto('.');
   await page.getByLabel('Signature Count').fill('4');
-  await page.getByRole('button', { name: 'Generate Attack' }).click();
+  await page.getByRole('button', { name: 'Run scenario' }).click();
   await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
   const tabs = page.getByRole('tablist', { name: 'Guided attack walkthrough' });
   const sign = tabs.getByRole('tab', { name: '1 · Sign' });
