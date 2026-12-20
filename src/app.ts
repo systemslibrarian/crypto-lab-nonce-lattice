@@ -281,7 +281,7 @@ function renderTimeline(): string {
     ['2013', 'Android SecureRandom failures drain Bitcoin wallets.'],
     ['2019–2020', 'Minerva documents timing leakage related to nonce bit length.'],
     ['2019', 'TPM-FAIL lands against vendor TPM stacks.'],
-    ['2024', 'KyberSlash shows the same implementation class survives PQC.'],
+    ['2024', 'KyberSlash shows why implementation leaks still matter in PQC. Quantum computers already exist, but threatening deployed public-key systems at Q-Day would take much more capable hardware. This leak required no quantum computer.'],
     ['2026', 'OpenSSL discloses conditional EC nonce timing leakage.'],
   ];
 
