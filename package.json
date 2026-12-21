@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run test:workflow-controls && tsc -b && vite build",
+    "build": "npm run reading:check && npm run test:workflow-controls && tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:workflow-controls": "node --test tests/workflow-controls.node.mjs",
     "test:a11y": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "reading:write": "node scripts/reading-sync.mjs write",
+    "reading:check": "node scripts/reading-sync.mjs check"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

@@ -1,0 +1,54 @@
+{
+  "checkedUtc": "2026-12-21T14:20:51.922235+00:00",
+  "scope": "Bibliographic DOI, author and edition checks for defining constructions and secure-implementation standards. No changes to cryptographic algorithms, attack exercises, hardness estimates or existing research claims; rollout acceptance states unchanged.",
+  "records": [
+    {
+      "doi": "10.6028/NIST.FIPS.186-5",
+      "crossrefDoi": "10.6028/nist.fips.186-5",
+      "title": "Digital Signature Standard (DSS)",
+      "crossrefTitle": [
+        "Digital Signature Standard (DSS)"
+      ],
+      "authors": [
+        "National Institute of Standards and Technology (US)"
+      ],
+      "crossrefAuthors": [
+        {
+          "name": "National Institute of Standards and Technology (US)",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "year": 2023,
+      "publisher": "National Institute of Standards and Technology (U.S.)",
+      "venue": "FIPS 186-5",
+      "crossrefPages": null,
+      "officialSource": "https://csrc.nist.gov/pubs/fips/186-5/final",
+      "crossrefSource": "https://api.crossref.org/works/10.6028/NIST.FIPS.186-5",
+      "catalogId": "CL11487",
+      "catalogRowAtCheck": 35053,
+      "citation": "National Institute of Standards and Technology (US). Digital Signature Standard (DSS). FIPS 186-5, 2023."
+    },
+    {
+      "catalogId": "CL21398",
+      "catalogRowAtCheck": 46198,
+      "doi": "10.17487/RFC6979",
+      "crossrefDoi": "10.17487/rfc6979",
+      "title": "Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)",
+      "authors": [
+        "T. Pornin"
+      ],
+      "year": 2013,
+      "publisher": "RFC Editor",
+      "crossrefPages": null,
+      "officialSource": "https://www.rfc-editor.org/info/rfc6979",
+      "crossrefSource": "https://api.crossref.org/works/10.17487/RFC6979"
+    }
+  ]
+}

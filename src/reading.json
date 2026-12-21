@@ -1,0 +1,18 @@
+[
+  {
+    "doi": "10.6028/NIST.FIPS.186-5",
+    "citation": "National Institute of Standards and Technology (US). Digital Signature Standard (DSS). FIPS 186-5, 2023.",
+    "catalogId": "CL11487",
+    "checkedUtc": "2026-12-21",
+    "label": "ECDSA specification",
+    "note": "The digital-signature standard for the ECDSA component."
+  },
+  {
+    "label": "Deterministic nonce-generation specification",
+    "citation": "T. Pornin. Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA). RFC 6979, RFC Editor, 2013.",
+    "doi": "10.17487/RFC6979",
+    "catalogId": "CL21398",
+    "checkedUtc": "2026-12-21",
+    "note": "The published deterministic nonce-generation procedure for DSA and ECDSA."
+  }
+]
