@@ -1777,3 +1777,51 @@ h1 {
 #further-reading ul { padding-left: 1.25rem; list-style: disc; }
 #further-reading li + li { margin-top: 0.9rem; }
 #further-reading a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 0.12em; }
+
+/* ---- Student Challenge (the shared panel brings its own stylesheet) ---- */
+.challenge-callout a { font-weight: 700; }
+#challenge {
+  /* The shared panel reads these names. They point at this lab's own dark theme. The surfaces are
+     the lab's translucent surfaces composited on the page, so that text keeps its contrast. */
+  --student-accent: var(--accent);
+  --student-accent-hover: #bae6fd;
+  --student-accent-ink: #0b1220;
+  --student-bg: #0e121a;
+  --student-bg-raised: #151a23;
+  --student-surface: #151a23;
+  --student-surface-2: #1b212c;
+  --student-surface-3: #262f3f;
+  --student-border: #333c4a;
+  --student-border-strong: var(--border-strong);
+  --student-text: var(--text-primary);
+  --student-text-dim: var(--text-primary);
+  --student-text-muted: var(--text-muted);
+  --student-neutral: var(--text-muted);
+  --student-neutral-bg: #1b212c;
+  --student-ok: var(--success);
+  --student-ok-bg: #12261d;
+  --student-ok-ink: var(--text-primary);
+  --student-warning: var(--accent-strong);
+  --student-warning-bg: #2a2111;
+  --student-alarm: var(--danger);
+  --student-alarm-bg: #2c1719;
+  --student-alarm-ink: var(--text-primary);
+  --student-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --student-display: "IBM Plex Sans", sans-serif;
+  box-sizing: border-box;
+  width: calc(100% - 2rem);
+  max-width: 1380px;
+  margin: 0 auto 2rem;
+  padding: 1.2rem;
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  background: #151a23;
+  /* The sticky Crypto Lab bar must not cover the heading after a Challenge link. */
+  scroll-margin-top: 5rem;
+}
+/* The page styles every details box, input and inline code. Inside the panel the shared styles decide. */
+.student-workspace details { border: 0; border-radius: 0; background: none; padding: 0; }
+.student-workspace :is(select, input):hover { transform: none; }
+#challenge code { word-break: normal; }
+#challenge pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+#challenge, #challenge :is(#student-code, input, select, pre, code) { font-variant-ligatures: none; }

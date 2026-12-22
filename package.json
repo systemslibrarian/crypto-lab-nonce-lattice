@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "npm run reading:check && npm run test:workflow-controls && tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "npm run test:python && npm run test:unit --",
+    "test:unit": "vitest run",
+    "test:python": "python3 -B -m unittest discover -s python/tests",
+    "test:challenge-mutations": "node scripts/check-challenge-mutations.mjs",
     "test:watch": "vitest",
     "test:workflow-controls": "node --test tests/workflow-controls.node.mjs",
     "test:a11y": "playwright test",
@@ -22,6 +25,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
+    "crypto-lab-hidden-bit": "github:systemslibrarian/crypto-lab-hidden-bit#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
     "typescript": "^5.8.3",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"

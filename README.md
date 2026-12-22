@@ -4,7 +4,7 @@
 
 A browser-based educational demo of ECDSA nonce leakage and lattice-based key recovery. Shows how partial nonce leakage or reuse can be exploited using the Hidden Number Problem and LLL/Babai lattice reduction. For classroom and self-study use only.
 
-It is built for progressive disclosure. A newcomer meets the one governing equation first, then follows a **guided four-step walkthrough** (Sign → Build HNP → Reduce → Extract) that gates the deep panels behind step tabs mirroring the attack pipeline, so the hard lattice matrices come only after the intuition. Along the way: a live feasibility gauge that compares this demo's small signature budget with the asymptotic Nguyen–Shparlinski result of about `√(log₂ n)` known consecutive nonce bits under that paper's assumptions, a worked row-construction that turns one real signature into one lattice row, a **2-D geometric projection** where you watch the skewed starting basis snap into short, near-orthogonal reduced vectors with the key-carrying vector highlighted, a byte-for-byte key-recovery grid, and — for the nonce-reuse case — a fully worked two-signature derivation with the real numbers. The Lattice View still surfaces the single conceptual leap for deeper readers by outlining the winning short vector and showing that its secret coordinate divided by the scaling bound *is* the private key (`secretCoordinate / B mod n = d`). Historical case studies and the timeline sit behind a collapsed History section at the end.
+It is built for progressive disclosure. A newcomer meets the one governing equation first, then follows a **guided four-step walkthrough** (Sign → Build HNP → Reduce → Extract) that gates the deep panels behind step tabs mirroring the attack pipeline, so the hard lattice matrices come only after the intuition. Along the way: a live feasibility gauge that compares this demo's small signature budget with the asymptotic Nguyen–Shparlinski result of about `√(log₂ n)` known consecutive nonce bits under that paper's assumptions, a worked row-construction that turns one real signature into one lattice row, a **2-D geometric projection** where you watch the skewed starting basis snap into short, near-orthogonal reduced vectors with the key-carrying vector highlighted, a byte-for-byte key-recovery grid, and — for the nonce-reuse case — a fully worked two-signature derivation with the real numbers. The Lattice View still surfaces the single conceptual leap for deeper readers by outlining the winning short vector and showing that its secret coordinate divided by the scaling bound *is* the private key (`secretCoordinate / B mod n = d`). Historical case studies and the timeline sit behind a collapsed History section at the end. In the **Challenge**, students build the hidden-number lattice themselves in Python, recover the key from a leaky signer, and measure how many signatures the attack needs.
 
 ## Exhibits
 
@@ -20,6 +20,7 @@ It is built for progressive disclosure. A newcomer meets the one governing equat
 10. **Recovery panel** — byte-for-byte comparison of the recovered key against the signer's key, verified against `Q = dG`.
 11. **Nonce-reuse derivation** — the two-line PS3-style algebra (`k`, then `d`) with the real numbers, no lattice needed.
 12. **History & context** — real-world case studies (PS3, Android, Minerva, TPM-FAIL, OpenSSL 2026), the historical timeline, and related labs.
+13. **Challenge** — students write the lattice attack in Python, run it on fresh games in the page, and measure its success rate. It stands after the exhibits, before Further reading.
 
 **Warning:** This is an educational tool. It does not break real-world cryptosystems. See `docs/limitations.md` and `SECURITY.md`.
 
@@ -35,6 +36,47 @@ It is built for progressive disclosure. A newcomer meets the one governing equat
 **[systemslibrarian.github.io/crypto-lab-nonce-lattice](https://systemslibrarian.github.io/crypto-lab-nonce-lattice/)**
 
 The demo lets you generate ECDSA signatures with deliberately leaked or biased nonce bits, then assembles the Hidden Number Problem lattice and runs LLL/Babai reduction to recover the private key. Adjust the leaked-bits and signature-count controls and the feasibility gauge marks your configuration against the bit-count guide and this demo's numerical boundary; the measured sweep then runs real attacks to show where recovery actually starts failing. On a successful run the Lattice View outlines the winning short vector and reads the key straight out of it, and a byte grid shows every reconstructed byte of the private key. This makes the relationship between leakage and attack feasibility concrete rather than asserted.
+
+## Challenge: Recover the Key with Your Own Lattice
+
+The [Challenge panel](https://systemslibrarian.github.io/crypto-lab-nonce-lattice/#challenge) lets
+students write and run Python in the page. It is at advanced level and has two exercises.
+
+| Exercise | The signer makes every nonce k | What happens |
+| --- | --- | --- |
+| Leaky signer | as a new random number below 2^224: 32 known top bits, all 0 | the lattice attack works with 9 signatures |
+| RFC 6979 signer (the Defender) | with RFC 6979: no known bits | a control: the same program wins no game |
+
+Every game makes a new secp256k1 private key with the lab's own key generator, and signs with
+the lab's own `sign` and nonce generator. The program `recover(oracle)` receives:
+
+- `oracle.info()`: the curve, its order n, the number of leaked bits and the public key;
+- `oracle.sign()`: the next signature `h, r, s`, at most 12 in one game;
+- `oracle.reduce(rows)`: this lab's own `lllReduce` (δ = 3/4) on a square basis of 2 to 14 rows,
+  with numbers of at most 150 digits, at most 3 times;
+- `oracle.check(key)`: whether 32 bytes are the private key, at most 64 times.
+
+It returns the private key as 32 bytes, most significant byte first. A game is won only when
+both are true:
+
+1. d·G is the signer's public key, checked with the curve's own `getPublicKey`.
+2. The program asked for at most 9 signatures.
+
+The page counts wins over 10 to 20 fresh games and shows the success rate with a 95% interval.
+Predicted from the lattice sizes and measured with the same LLL: the worked program wins every game
+with 9 signatures, about 4 games in 10 with 8, and none with 7, where about 2^32 other keys fit
+the nonces. The starter wins no game. Against the RFC 6979 signer the same program wins no game,
+because no nonce bit is known. An exception, a wrong return type, a broken limit or a timeout stops
+the run as an error and is never counted as a win. The result is about this lab's toy signer,
+which leaks nonce bits on purpose.
+
+The rules of the game are in `src/challenge/hnp-key-recovery.ts`. Python runs in the browser with
+Pyodide, which is served from this site and is loaded only after the first run.
+
+**Python kit.** The panel links to `nonce-lattice-python-kit.zip`, which plays the same games on
+your own computer. It needs Python 3.10 or newer and nothing else. Its source is in
+[`python/`](python/), with its own [README](python/README.md). It has its own ECDSA on secp256k1
+and a step-for-step port of the lab's LLL, which returns the same rows as the page.
 
 ## What Can Go Wrong
 
@@ -87,6 +129,29 @@ TypeScript and the production build. CI exercises the unit/build path on Node
 Publishing authority is confined to no-checkout jobs, pull requests retain no
 Pages bundle, main deployments cannot be cancelled midway, and only gated
 patch/minor Dependabot updates may auto-merge.
+
+## Build & Verify
+
+```bash
+npm test                          # the Python kit tests, then the unit tests
+npm run build                     # reading list, workflow controls, type check and production build
+npm run test:a11y                 # browser and accessibility tests on that build
+npm run test:challenge-mutations  # proves that the Challenge tests notice a broken rule
+```
+
+- **59 unit tests**, 11 of them for the Challenge. They include the published RFC 6979
+  appendix A.2.5 signatures on P-256.
+- **11 tests for the Python kit**, which has its own separate Python version of the game.
+- **42 browser tests**, 14 of them for the Challenge. They run real Python in the page, and the
+  accessibility gate also checks the panel after a finished run and after an error.
+- **54 deliberate mistakes** in the rules of the Challenge, applied one at a time. Each one
+  changes the production build and makes a named test fail. The measured hashes are in
+  `mutation-evidence-challenge.json`.
+
+`python/fixtures/hnp-key-recovery.json` holds the values that the page and the kit must both
+reproduce. The curve and the public key come from the OpenSSL command line, every signature passes
+`openssl pkeyutl -verify`, and the reduced bases come from an exact integer LLL. None of them was
+made with this lab's code.
 
 ## Related Demos
 

@@ -1,0 +1,334 @@
+{
+  "recordedAt": "2026-12-22T13:30:52.679Z",
+  "testFile": "tests/hnp-key-recovery.test.ts",
+  "sourceSha256": "e8d6ca9b60e9894bb7707ba0782bfec128284f1938bb643473712f1c664de5c8",
+  "baselineArtifactSha256": "2d2d3a335f1dc8f791cb5551bca7cb91e95a7dab2bd43d5637486785a24c1ce6",
+  "restoredArtifactSha256": "2d2d3a335f1dc8f791cb5551bca7cb91e95a7dab2bd43d5637486785a24c1ce6",
+  "mutations": [
+    {
+      "name": "a wrong key counts as the key",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "9fef6cc929f90ac223e3783fdabfb277c874afee1a8799b6ebdeb0f86e987347",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "any number of signatures is few enough",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "c85557e322bf64cfd8d2c233a04eebc5be36a6b6d41fb493adcbcdf67bb8875b",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "the signature limit is off by one",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "53a1f1683cc6021d3713cbce5c22dc2c1dd6e0a4b857bdd31147e3e43e0b1bce",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "the key is dropped from the win",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "0808f22986c83e0a32c3a28ff5f3bdc09a0d788e0c17e0dc2b000db9a7e38629",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "the signature count is dropped from the win",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "057013af1643cf87fe5fc8acef90d6d2bebd88c123961f94b5ab9b0ca2d5517b",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "numbers of n and more count as keys",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "0ff90ba477cadccc5919f8b51a19205cbed3bc0ec2cd4121b6aa253fe8eb8079",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "oracle.check accepts the key plus n",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "929da510f03f2bc689862282090b1490beaf97163d5dcfa55c173ae56149b609",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "oracle.check says yes to every number",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "a39f5ace7748b29ab0b6208f1e3ca9c955a8834b648247a1e748def17ac85f00",
+      "failedTest": "needs the right key and at most 9 signatures, each on its own"
+    },
+    {
+      "name": "the judge counts at most 9 signatures",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "e8d27a00a6a305e5c8a8beee7c8261ebf95bfc09189a08e03870af46a9adf450",
+      "failedTest": "counts every signature that the program asked for"
+    },
+    {
+      "name": "more signatures than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "89ef61710df5a93b7b4b7e59a3fb9ba716f8414c0ba04acff2aaef00fee76804",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "the signature budget is not enforced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "cd90c839c5769aaf775f57530454d47d8ae6b5045a286f80631117dc0587e868",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "a win allows 10 signatures",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "e284e57b8a5bfd889638e2282e371e1bac1f1f7b05132bbbc250775398d36577",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "more free info() calls than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "fd4561662918dbc1bddd438dca25b8d1a71f64ad3be214bc6f2ad1669006eccc",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "the info() limit is not enforced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "b1c83b86da9dfedba11bb97603f9b76a5f3c1ddd28ea69a7ed74b5b92c95a9cd",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "more reduce() calls than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "2382c9716ab090c2050a0c9bb6681e0b50e0c69c0744d815635125b03849f450",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "the reduce() limit is not enforced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "af764eb292c300f3a5b0cfa157a013687d46cc7bf0a5129cc46693b8fdfcd8ba",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "more check() calls than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "501de131d639a81ed1601732ced3ed4c22d0cad2faed2caa41ac09c740678c8a",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "the check() limit is not enforced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "c732d76c5e1079075ddaf5dbea1e0d5c55b2aa9a9c31644c6034e84a11887c3a",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "a larger basis than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "a573be3c4e85f75f1f2a0714d89e30045b67d3afa37471a6ef537def69a959bc",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "a smaller basis than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "265c398a7c48f1c9265e28e82cf0c38957e0a23cfd6ce2c5c684c3475e720e25",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "longer numbers than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "2d272e1ed013428114efb8e963b98f13d7cf0df1853c00407ee380fd6809f93d",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "a basis of one row is reduced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "5aca9f966fd4eee4d653b2c41b95e9db546177a2ec99dcf3843ef0f92283761d",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "a basis of 15 rows is reduced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "71d0ccb1bc7e090480be1fb2ea16acd5bf475b240e3847e29be6fcd53f564c60",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "rows longer than the basis are accepted",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "72ce4e97b93d32215a3019a09f78b9058fce4b830819d54b4542c8bc78865bc5",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "numbers that are not text are accepted",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "7a178a2bbb6b0bc10611f3d85fbf95b4d3ca2f39c871a1718e5bd6837363a0be",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "a plus sign is accepted",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "38c207db2b26855d25a59e3093618e9095589619aa0107b557e00f6c8de1a6b4",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "text around a number is accepted",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "897203e399c60e9da84740295a3527826bd0f553569aa2730f1eacbc8e3edb8e",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "the minus sign counts as a digit",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "04565c583dbcc8c12f198de4aaa1625403cca067a8345112b602e35bdcd14a6d",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "the digit limit is not enforced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "65c811459dca83d4ff44d2028097bea3c5ca855f9bdbe143268ebd548bb95303",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "dependent rows are reduced anyway",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "ef056426ddcf56846037b61d1148c5887fd74d15ff0fd75444653bda3801478f",
+      "failedTest": "refuses a basis that is not a square list of whole numbers as text"
+    },
+    {
+      "name": "an answer of 31 bytes is accepted",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "e523f23dc2b4d1d26005d749edeeb16ddd0f0990aba597ab9c1c03da4658ecff",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "a list of numbers is read as bytes",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "43a396633a91ec34b5e7b1a9956140304b984d39ad688a3ef7f7fa5f2be4dc4e",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "oracle.check takes keys of another length",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "1668dc8c5d41c29801115db278101a4644d5cb84684573007d0f2f1887e092bf",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "info() accepts an argument",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "d1cdb92de25fdc1643e39288f3828db5f0b6c8fbfa92318dc167e1a3c0d1b94d",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "sign() accepts an argument",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "fdbecc70e4af803d3efbb4d577aa0b1ea5434da66cc74f305b4811440e132a78",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "None counts as no argument",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "0a74ceb8aeae6a3887ccd2b25929b7266b95c602dd532bf13a0bf5d53b413dab",
+      "failedTest": "stops the game on a wrong return type, a wrong argument or too many calls"
+    },
+    {
+      "name": "every game has the same key",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "dc9b3d5f51818c384deaa37ffb5399fea1a9e67cebb05235729db735dd0590ef",
+      "failedTest": "draws a new key for every game and a new 224-bit nonce for every signature"
+    },
+    {
+      "name": "the nonces leak fewer bits than the card says",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "3c2b13cf293d93be7667c6c000fcca2a8b062314cd1e116da020131d117b8b5c",
+      "failedTest": "draws a new key for every game and a new 224-bit nonce for every signature"
+    },
+    {
+      "name": "every signature uses the same nonce",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "1d3b809d1bfd8c18823450654f3e95d97088b6ae4b8b2c7283e63197726facc1",
+      "failedTest": "draws a new key for every game and a new 224-bit nonce for every signature"
+    },
+    {
+      "name": "the RFC 6979 signer leaks bits",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "612f237ec74ae4382ff0728b77461a7318a5a85c42dbdcdf868a1a3fccdeb311",
+      "failedTest": "draws a new key for every game and a new 224-bit nonce for every signature"
+    },
+    {
+      "name": "info() gives another order",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "372681eefc563646408efef544ac2034bd669691d5134a377c989020249a0626",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "info() always says 32 leaked bits",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "3dc8aef0670f4d224f9fa979cead9be4bbc0a760c08488bd3a6085ba06616236",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "info() gives a shorter public key",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "f9ef692efcd204c20cfe758619913e3bd493fba9937883b90b3a7bf9d8dd973d",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "info() names another curve",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "232d43e504997c70987259614993f25aeeea3da6f17a31eb4d5123e93915788b",
+      "failedTest": "pins the limits and what info() discloses"
+    },
+    {
+      "name": "the signer signs other messages",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "0650a69894118145ab9cda3b472e32e5b9180ac9c117929d5d7da117a82ffc25",
+      "failedTest": "reproduces the OpenSSL-checked signatures, the exact LLL and RFC 6979 A.2.5"
+    },
+    {
+      "name": "every signature signs the same message",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "f37efff3b39c88d5cf93a7f7702c17f82efb39bad4c8766a45f6fec74c6fb7db",
+      "failedTest": "draws a new key for every game and a new 224-bit nonce for every signature"
+    },
+    {
+      "name": "sign() swaps r and s",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "712c7782dd5ac2c5c25932f4e24f8e881fec3d0c8bdd852058fb888b6f217c2d",
+      "failedTest": "reproduces the OpenSSL-checked signatures, the exact LLL and RFC 6979 A.2.5"
+    },
+    {
+      "name": "reduce() returns the basis unreduced",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "6e06d2094936fde9f432907adeb37f782d29ce84292ee2ae2ab7f49cd29d1424",
+      "failedTest": "reproduces the OpenSSL-checked signatures, the exact LLL and RFC 6979 A.2.5"
+    },
+    {
+      "name": "reduce() uses another delta",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "c7a0f108ca6fd16c62770965afe8969aa4632b82105e9a19e66ff85475a8b363",
+      "failedTest": "reproduces the OpenSSL-checked signatures, the exact LLL and RFC 6979 A.2.5"
+    },
+    {
+      "name": "zero is explained as another number",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "39770249e2714fd72fea836baafefd459d5adc79c12af2e269854f6da0b09d3b",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "a number of n or more is explained as a wrong key",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "9b916aa2fc48a2e0118ae3589539653b6ebc6148a0a3094d387670f4007552c8",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "a wrong key is explained as the right key",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "50e20e7d818c6668ed43062375125cfb1b280e5ac5e57bf5d81162ca770686bc",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "too many signatures is explained as a win",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "ef12fd602b9a3ba210ec6142b9f14aa6569eeab00dc0c6f4579c9b3ed7f6850a",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the record counts the wrong calls",
+      "file": "src/challenge/hnp-key-recovery.ts",
+      "artifactSha256": "1027b6e7ae57da9a6338b1a3411155b0b15f6c2eb1fe3b32a0fd95b8b76ea1d2",
+      "failedTest": "records the conditions with the result"
+    }
+  ],
+  "allKilled": true
+}

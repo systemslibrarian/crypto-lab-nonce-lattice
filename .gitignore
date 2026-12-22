@@ -9,3 +9,4 @@ tmp-recover-probe*
 /playwright-report/
 /.pw-browsers/
 chat.md
+__pycache__/

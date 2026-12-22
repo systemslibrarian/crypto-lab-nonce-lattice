@@ -582,6 +582,7 @@ function renderApp(state: AppState): string {
             <p class="cl-hero-why-text">Partial nonce leakage across signatures can threaten the ECDSA signing key. The effect depends on what leaks and how much evidence is available. The PlayStation 3 signing failure was a separate case of nonce reuse across messages.</p>
           </aside>
         </header>
+        <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
         <div class="hero-copy">
           <p class="eyebrow">Attacks · ECDSA · Lattice Crypto</p>
           <p class="lead">${landingCard}</p>
