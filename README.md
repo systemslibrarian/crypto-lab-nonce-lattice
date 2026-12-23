@@ -153,14 +153,6 @@ reproduce. The curve and the public key come from the OpenSSL command line, ever
 `openssl pkeyutl -verify`, and the reduced bases come from an exact integer LLL. None of them was
 made with this lab's code.
 
-## Related Demos
-
-- [crypto-lab-ecdsa-forge](https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/) — ECDSA nonce reuse and RFC 6979 deterministic nonces.
-- [crypto-lab-lll-break](https://systemslibrarian.github.io/crypto-lab-lll-break/) — LLL/BKZ lattice reduction on toy LWE.
-- [crypto-lab-lwe-hints](https://systemslibrarian.github.io/crypto-lab-lwe-hints/) — recovering lattice secrets from approximate hints.
-- [crypto-lab-nonce-guard](https://systemslibrarian.github.io/crypto-lab-nonce-guard/) — nonce misuse on the symmetric (AEAD) side.
-- [crypto-lab-timing-oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/) — the timing side channels that leak nonce bits.
-
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 systemslibrarian.
@@ -175,9 +167,28 @@ Released under the [MIT License](LICENSE). Copyright (c) 2026 systemslibrarian.
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Lattice attack on DSA with partially known nonces.** N. Howgrave-Graham and N. P. Smart. Lattice Attacks on Digital Signature Schemes. Designs, Codes and Cryptography 23(3), 2001. [doi:10.1023/A:1011214926272](https://doi.org/10.1023/A:1011214926272). Studies lattice attacks that recover a DSA private key when part of each signing nonce is known, the attack that this lab and its Challenge carry over to ECDSA.
+- **Partially known nonces in ECDSA.** P. Q. Nguyen and I. E. Shparlinski. The Insecurity of the Elliptic Curve Digital Signature Algorithm with Partially Known Nonces. Designs, Codes and Cryptography 30(2), 2003. [doi:10.1023/A:1025436905711](https://doi.org/10.1023/A:1025436905711). Analyzes ECDSA key recovery from known consecutive nonce bits under stated hash and nonce-distribution assumptions; its asymptotic result is the one the feasibility gauge sets beside this lab's small signature budget.
+- **Origin of the Hidden Number Problem.** D. Boneh and R. Venkatesan. Hardness of Computing the Most Significant Bits of Secret Keys in Diffie-Hellman and Related Schemes. Advances in Cryptology, CRYPTO '96, Springer, 1996. [doi:10.1007/3-540-68697-5_11](https://doi.org/10.1007/3-540-68697-5_11). Introduces the Hidden Number Problem, in a Diffie-Hellman setting, while asking how hard the most significant bits of a secret key are to compute; the Build HNP step turns signatures with leaked nonce bits into an instance of it.
+- **Original LLL lattice-reduction paper.** A. K. Lenstra, H. W. Lenstra Jr. and L. Lovász. Factoring Polynomials with Rational Coefficients. Mathematische Annalen 261(4), 1982. [doi:10.1007/BF01457454](https://doi.org/10.1007/BF01457454). Introduces the basis-reduction algorithm now called LLL, given there to factor polynomials; the lab's lllReduce, which the Challenge calls through oracle.reduce, is an implementation of it with δ = 3/4.
+- **Minerva timing attack on ECDSA implementations.** J. Jančár, V. Sedláček, P. Švenda and M. Sýs. Minerva: The curse of ECDSA nonces. IACR Transactions on Cryptographic Hardware and Embedded Systems 2020(4), 2020. [doi:10.46586/tches.v2020.i4.281-308](https://doi.org/10.46586/tches.v2020.i4.281-308). Finds a smart card and five libraries whose ECDSA signing time leaks the bit length of the nonce, then recovers the private key on a 256-bit curve with a lattice attack, from 1,200 signatures of real library data and 2,100 of smart-card data; the Minerva case study in History, where timing takes the place of the bits this lab hands over directly.
 - **ECDSA specification.** National Institute of Standards and Technology (US). Digital Signature Standard (DSS). FIPS 186-5, 2023. [doi:10.6028/NIST.FIPS.186-5](https://doi.org/10.6028/NIST.FIPS.186-5). The digital-signature standard for the ECDSA component.
 - **Deterministic nonce-generation specification.** T. Pornin. Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA). RFC 6979, RFC Editor, 2013. [doi:10.17487/RFC6979](https://doi.org/10.17487/RFC6979). The published deterministic nonce-generation procedure for DSA and ECDSA.
 
 <!-- END GENERATED FURTHER READING -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [ECDSA Forge](https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/)
+- [LLL Break](https://systemslibrarian.github.io/crypto-lab-lll-break/)
+- [LWE Hints](https://systemslibrarian.github.io/crypto-lab-lwe-hints/)
+- [Nonce Guard](https://systemslibrarian.github.io/crypto-lab-nonce-guard/)
+- [Timing Oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
+
+<!-- END GENERATED RELATED DEMOS -->

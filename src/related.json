@@ -1,0 +1,7 @@
+[
+  { "id": "ecdsa-forge", "title": "ECDSA Forge" },
+  { "id": "lll-break", "title": "LLL Break" },
+  { "id": "lwe-hints", "title": "LWE Hints" },
+  { "id": "nonce-guard", "title": "Nonce Guard" },
+  { "id": "timing-oracle", "title": "Timing Oracle" }
+]

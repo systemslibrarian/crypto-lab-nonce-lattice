@@ -1,5 +1,45 @@
 [
   {
+    "label": "Lattice attack on DSA with partially known nonces",
+    "citation": "N. Howgrave-Graham and N. P. Smart. Lattice Attacks on Digital Signature Schemes. Designs, Codes and Cryptography 23(3), 2001.",
+    "doi": "10.1023/A:1011214926272",
+    "catalogId": "CL18491",
+    "checkedUtc": "2026-12-23",
+    "note": "Studies lattice attacks that recover a DSA private key when part of each signing nonce is known, the attack that this lab and its Challenge carry over to ECDSA."
+  },
+  {
+    "label": "Partially known nonces in ECDSA",
+    "citation": "P. Q. Nguyen and I. E. Shparlinski. The Insecurity of the Elliptic Curve Digital Signature Algorithm with Partially Known Nonces. Designs, Codes and Cryptography 30(2), 2003.",
+    "doi": "10.1023/A:1025436905711",
+    "catalogId": "CL17832",
+    "checkedUtc": "2026-12-23",
+    "note": "Analyzes ECDSA key recovery from known consecutive nonce bits under stated hash and nonce-distribution assumptions; its asymptotic result is the one the feasibility gauge sets beside this lab's small signature budget."
+  },
+  {
+    "label": "Origin of the Hidden Number Problem",
+    "citation": "D. Boneh and R. Venkatesan. Hardness of Computing the Most Significant Bits of Secret Keys in Diffie-Hellman and Related Schemes. Advances in Cryptology, CRYPTO '96, Springer, 1996.",
+    "doi": "10.1007/3-540-68697-5_11",
+    "catalogId": "CL14626",
+    "checkedUtc": "2026-12-23",
+    "note": "Introduces the Hidden Number Problem, in a Diffie-Hellman setting, while asking how hard the most significant bits of a secret key are to compute; the Build HNP step turns signatures with leaked nonce bits into an instance of it."
+  },
+  {
+    "label": "Original LLL lattice-reduction paper",
+    "citation": "A. K. Lenstra, H. W. Lenstra Jr. and L. Lovász. Factoring Polynomials with Rational Coefficients. Mathematische Annalen 261(4), 1982.",
+    "doi": "10.1007/BF01457454",
+    "catalogId": "CL18637",
+    "checkedUtc": "2026-12-23",
+    "note": "Introduces the basis-reduction algorithm now called LLL, given there to factor polynomials; the lab's lllReduce, which the Challenge calls through oracle.reduce, is an implementation of it with δ = 3/4."
+  },
+  {
+    "label": "Minerva timing attack on ECDSA implementations",
+    "citation": "J. Jančár, V. Sedláček, P. Švenda and M. Sýs. Minerva: The curse of ECDSA nonces. IACR Transactions on Cryptographic Hardware and Embedded Systems 2020(4), 2020.",
+    "doi": "10.46586/tches.v2020.i4.281-308",
+    "catalogId": "CL191",
+    "checkedUtc": "2026-12-23",
+    "note": "Finds a smart card and five libraries whose ECDSA signing time leaks the bit length of the nonce, then recovers the private key on a 256-bit curve with a lattice attack, from 1,200 signatures of real library data and 2,100 of smart-card data; the Minerva case study in History, where timing takes the place of the bits this lab hands over directly."
+  },
+  {
     "doi": "10.6028/NIST.FIPS.186-5",
     "citation": "National Institute of Standards and Technology (US). Digital Signature Standard (DSS). FIPS 186-5, 2023.",
     "catalogId": "CL11487",

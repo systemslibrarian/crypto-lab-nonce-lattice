@@ -49,6 +49,84 @@
       "crossrefPages": null,
       "officialSource": "https://www.rfc-editor.org/info/rfc6979",
       "crossrefSource": "https://api.crossref.org/works/10.17487/RFC6979"
+    },
+    {
+      "doi": "10.1023/A:1011214926272",
+      "title": "Lattice Attacks on Digital Signature Schemes",
+      "authors": [
+        "Nick Howgrave-Graham",
+        "Nigel Paul Smart"
+      ],
+      "year": 2001,
+      "venue": "Designs, Codes and Cryptography",
+      "publisher": "Springer Nature",
+      "catalogId": "CL18491",
+      "citation": "N. Howgrave-Graham and N. P. Smart. Lattice Attacks on Digital Signature Schemes. Designs, Codes and Cryptography 23(3), 2001.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1023/a:1011214926272"
+    },
+    {
+      "doi": "10.1023/A:1025436905711",
+      "title": "The Insecurity of the Elliptic Curve Digital Signature Algorithm with Partially Known Nonces",
+      "authors": [
+        "Phong Q. Nguyễn",
+        "Igor E. Shparlinski"
+      ],
+      "year": 2003,
+      "venue": "Designs, Codes and Cryptography",
+      "publisher": "Springer Nature",
+      "catalogId": "CL17832",
+      "citation": "P. Q. Nguyen and I. E. Shparlinski. The Insecurity of the Elliptic Curve Digital Signature Algorithm with Partially Known Nonces. Designs, Codes and Cryptography 30(2), 2003.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1023/a:1025436905711"
+    },
+    {
+      "doi": "10.1007/3-540-68697-5_11",
+      "title": "Hardness of Computing the Most Significant Bits of Secret Keys in Diffie-Hellman and Related Schemes",
+      "authors": [
+        "Dan Boneh",
+        "Ramarathnam Venkatesan"
+      ],
+      "year": 1996,
+      "venue": "Advances in Cryptology — CRYPTO ’96",
+      "publisher": "Springer Science+Business Media",
+      "catalogId": "CL14626",
+      "citation": "D. Boneh and R. Venkatesan. Hardness of Computing the Most Significant Bits of Secret Keys in Diffie-Hellman and Related Schemes. Advances in Cryptology, CRYPTO '96, Springer, 1996.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/3-540-68697-5_11"
+    },
+    {
+      "doi": "10.1007/BF01457454",
+      "title": "Factoring polynomials with rational coefficients",
+      "authors": [
+        "A. K. Lenstra",
+        "Hendrik W. Lenstra Jr.",
+        "László Lovász"
+      ],
+      "year": 1982,
+      "venue": "Mathematische Annalen",
+      "publisher": "Springer Nature",
+      "catalogId": "CL18637",
+      "citation": "A. K. Lenstra, H. W. Lenstra Jr. and L. Lovász. Factoring Polynomials with Rational Coefficients. Mathematische Annalen 261(4), 1982.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/bf01457454"
+    },
+    {
+      "doi": "10.46586/tches.v2020.i4.281-308",
+      "title": "Minerva: The curse of ECDSA nonces",
+      "authors": [
+        "Jan Jancar",
+        "Vladimír Sedláček",
+        "Petr Švenda",
+        "Marek Sýs"
+      ],
+      "year": 2020,
+      "venue": "IACR Transactions on Cryptographic Hardware and Embedded Systems",
+      "publisher": "International Association for Cryptologic Research",
+      "catalogId": "CL191",
+      "citation": "J. Jančár, V. Sedláček, P. Švenda and M. Sýs. Minerva: The curse of ECDSA nonces. IACR Transactions on Cryptographic Hardware and Embedded Systems 2020(4), 2020.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.46586/tches.v2020.i4.281-308"
     }
   ]
 }
