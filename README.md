@@ -157,12 +157,6 @@ made with this lab's code.
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 systemslibrarian.
 
----
-
-*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
-
-*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
-
 ## Further reading
 
 <!-- BEGIN GENERATED FURTHER READING -->
@@ -179,8 +173,6 @@ The research papers and specifications behind this lab: where each construction 
 
 <!-- END GENERATED FURTHER READING -->
 
-The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
-
 ## Related demos
 
 <!-- BEGIN GENERATED RELATED DEMOS -->
@@ -192,3 +184,11 @@ The page and this list share `src/reading.json`. Run `npm run reading:write` in 
 - [Timing Oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
 
 <!-- END GENERATED RELATED DEMOS -->
+
+The page and the Further reading list above share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+---
+
+*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
+
+*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*

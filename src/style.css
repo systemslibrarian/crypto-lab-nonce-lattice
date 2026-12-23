@@ -279,6 +279,10 @@ table, .table-shell, .matrix-shell {
      composited --surface-soft (#1b212c, the worst case). --border-color is left
      unchanged for decorative rules — card outlines, dividers, table rules. */
   --border-strong: #667284;
+  /* The exhibit strip's cell lines. #6f7b8e is --border-strong lifted a little so a line still clears 3:1
+     against a hovered cell where the page's accent wash is brightest (3.3:1 there, 3.7:1 on that page,
+     4.0:1 on a resting cell). */
+  --control-border: #6f7b8e;
   --shadow-color: rgba(3, 9, 18, 0.38);
   --hover-surface: rgba(39, 49, 65, 0.92);
   --hero-bg: radial-gradient(circle at top left, rgba(125, 211, 252, 0.22), transparent 36%), radial-gradient(circle at top right, rgba(245, 158, 11, 0.22), transparent 28%), linear-gradient(180deg, rgba(15, 18, 24, 0.98), rgba(11, 15, 22, 1));
@@ -376,9 +380,13 @@ code {
   transform: translateY(0);
 }
 
-.app-shell {
+/* One column for the lab, the Challenge, Further reading, Related demos and the verse (index.html). */
+.page-column {
   width: min(1380px, calc(100vw - 2rem));
   margin: 0 auto;
+}
+
+.app-shell {
   padding: 1.25rem 0 2rem;
 }
 
@@ -392,8 +400,8 @@ code {
   box-shadow: 0 30px 80px var(--shadow-color);
 }
 
-.hero-copy {
-  max-width: 56rem;
+.hero-copy > :last-child {
+  margin-bottom: 0;
 }
 
 .eyebrow {
@@ -425,8 +433,7 @@ h2 {
 .details-body,
 .timeline-item p,
 .link-card span,
-.callout p,
-.scripture-footer {
+.callout p {
   color: var(--text-muted);
 }
 
@@ -737,14 +744,6 @@ summary {
   margin-bottom: 1rem;
 }
 
-.scripture-footer {
-  text-align: center;
-  padding: 2rem 1rem;
-  font-size: 0.85rem;
-  border-top: 1px solid var(--border-color);
-  margin-top: 2rem;
-}
-
 /* ── Attack pipeline ─────────────────────────────────────────── */
 .analysis-evidence:not([hidden]) { display: contents; }
 .attack-pipeline[hidden], .meta-panel[hidden] { display: none; }
@@ -948,7 +947,7 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .app-shell {
+  .page-column {
     width: min(100vw - 1rem, 100%);
   }
 
@@ -1761,22 +1760,101 @@ h1 {
   border: 0;
 }
 
-#further-reading, #further-reading * { box-sizing: border-box; }
-#further-reading {
-  width: calc(100% - 2rem);
-  max-width: 1100px;
-  margin: 1.5rem auto;
-  padding: 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+/* ---- The exhibit strip (a jump menu: every exhibit is on this one page) ---- */
+/* --strip-line is the cell boundary: the lab's control border (--control-border), 3:1 against the page and a cell,
+   hovered or not. Each cell draws its own top and left line; the list draws the right and bottom edge. */
+.exhibit-strip { --strip-line: var(--control-border, var(--border-strong, var(--border-color))); margin: 1.25rem 0; }
+.exhibit-strip > ol,
+.exhibit-strip[role="tablist"] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  list-style: none;
+  border-right: 1px solid var(--strip-line);
+  border-bottom: 1px solid var(--strip-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.exhibit-strip > ol { margin: 0; }
+.exhibit-strip > ol > li { display: flex; }
+.exhibit-strip-item {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: .65rem .7rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0 var(--strip-line);
   background: var(--surface);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: .8rem;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 }
-#further-reading h2 { margin-top: 0; }
-#further-reading ul { padding-left: 1.25rem; list-style: disc; }
-#further-reading li + li { margin-top: 0.9rem; }
-#further-reading a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 0.12em; }
+.exhibit-strip-num { display: block; margin-bottom: .2rem; color: var(--text-muted); font-size: .68rem; letter-spacing: .08em; }
+.exhibit-strip-item:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.exhibit-strip-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.exhibit-strip-item[aria-selected="true"],
+.exhibit-strip-item[aria-current="true"] { border-bottom-color: var(--accent); }
+.exhibit-strip-item[aria-selected="true"] .exhibit-strip-num { color: var(--accent); }
+@media (max-width: 760px) {
+  .exhibit-strip > ol,
+  .exhibit-strip[role="tablist"] { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* An odd last cell takes the whole row. */
+  .exhibit-strip > ol > li:last-child:nth-child(odd),
+  .exhibit-strip[role="tablist"] > .exhibit-strip-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* A strip link lands its exhibit just under the sticky Crypto Lab bar (#challenge has its own below). */
+#configuration,
+#feasibility-slot,
+#one-equation,
+#walkthrough,
+#how-it-works,
+#history { scroll-margin-top: 5rem; }
+
+/* ---- The end of the page: Further reading, Related demos, the verse ---- */
+#further-reading,
+.related-demos,
+.scripture-footer { box-sizing: border-box; }
+#further-reading {
+  margin: 2.5rem 0 1.5rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface);
+}
+#further-reading h2,
+.related-demos h2 { margin: 0 0 .5rem; font-size: 1.3rem; line-height: 1.3; }
+#further-reading > p { margin: 0 0 .85rem; color: var(--text-muted); line-height: 1.55; }
+#further-reading ul { display: grid; gap: .65rem; margin: 0; padding-left: 1.25rem; }
+#further-reading li { line-height: 1.55; overflow-wrap: anywhere; }
+.related-demos { margin: 0 0 1.5rem; }
+.related-demos ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.related-demos a {
+  display: inline-block;
+  padding: .4rem .75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.related-demos a:hover,
+.related-demos a:focus-visible { border-color: var(--accent); text-decoration: underline; }
+.scripture-footer { margin: 0; padding: 1.25rem 0 2.5rem; border-top: 1px solid var(--border-color); color: var(--text-muted); text-align: center; }
+.scripture-footer p { margin: .35rem 0; line-height: 1.55; }
+@media (max-width: 480px) {
+  #further-reading { padding: 1rem .9rem .85rem; }
+}
 
 /* ---- Student Challenge (the shared panel brings its own stylesheet) ---- */
 .challenge-callout a { font-weight: 700; }
@@ -1809,9 +1887,8 @@ h1 {
   --student-mono: "IBM Plex Mono", ui-monospace, monospace;
   --student-display: "IBM Plex Sans", sans-serif;
   box-sizing: border-box;
-  width: calc(100% - 2rem);
-  max-width: 1380px;
-  margin: 0 auto 2rem;
+  width: 100%;
+  margin: 0 0 2rem;
   padding: 1.2rem;
   border: 1px solid var(--border-color);
   border-radius: 24px;
@@ -1825,3 +1902,6 @@ h1 {
 #challenge code { word-break: normal; }
 #challenge pre code { padding: 0; border: 0; background: none; font-size: inherit; }
 #challenge, #challenge :is(#student-code, input, select, pre, code) { font-variant-ligatures: none; }
+/* Chromium lays out a closed <details>'s content (content-visibility: hidden) without painting it, so the
+   folded worked solution measured as text below the verse. While closed, its content takes no layout. */
+#challenge details:not([open]) > :not(summary) { display: none; }

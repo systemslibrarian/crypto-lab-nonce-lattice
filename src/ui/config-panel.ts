@@ -3,7 +3,7 @@ import { escapeHtml } from './escape';
 
 export function renderConfigPanel(config: AppConfigView): string {
   return `
-    <section class="panel config-panel">
+    <section class="panel config-panel" id="configuration">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">Attack Controls</p>

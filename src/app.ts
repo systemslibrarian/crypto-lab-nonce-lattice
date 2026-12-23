@@ -194,7 +194,7 @@ function renderHowItWorks(config: AppConfigView, analysis: AnalysisBundle | null
     : 'Run a preset or submit parameters to generate signatures and see each attack stage populate below.';
 
   return `
-    <section class="panel span-two explain-panel">
+    <section class="panel span-two explain-panel" id="how-it-works">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">Walkthrough</p>
@@ -398,7 +398,7 @@ function renderNonceReuseDerivation(analysis: AnalysisBundle): string {
  *  deep panel so a newcomer meets the concept before the machinery. */
 function renderEcdsaCallout(): string {
   return `
-    <section class="panel span-two ecdsa-callout">
+    <section class="panel span-two ecdsa-callout" id="one-equation">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">Start here</p>
@@ -453,6 +453,25 @@ function renderGuidedStep(key: string, activeKey: string, body: string): string 
   `;
 }
 
+/** The exhibit strip: a jump menu to every exhibit on this one page, then the Challenge. Titles are the
+ *  exhibits' own short names (README "Exhibits"); the numbers are hidden from screen readers. */
+const EXHIBITS: ReadonlyArray<{ id: string; title: string }> = [
+  { id: 'configuration', title: 'Configuration' },
+  { id: 'feasibility-slot', title: 'Feasibility gauge' },
+  { id: 'one-equation', title: 'The one equation' },
+  { id: 'walkthrough', title: 'Guided walkthrough' },
+  { id: 'how-it-works', title: 'What this run is doing' },
+  { id: 'history', title: 'History & context' },
+  { id: 'challenge', title: 'Challenge' },
+];
+
+function renderExhibitStrip(): string {
+  const items = EXHIBITS.map(({ id, title }, i) =>
+    `<li><a class="exhibit-strip-item" href="#${id}"><span class="exhibit-strip-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span> ${escapeHtml(title)}</a></li>`,
+  ).join('');
+  return `<nav class="exhibit-strip" aria-label="Exhibits"><ol role="list">${items}</ol></nav>`;
+}
+
 function renderApp(state: AppState): string {
   const { config, analysis, loading, error } = state;
   const activeStep = state.activeStep;
@@ -469,7 +488,7 @@ function renderApp(state: AppState): string {
   const landingCard = 'Recover ECDSA private keys from partial nonce leakage — real signatures, real LLL lattice reduction, real byte-for-byte key recovery.';
   const analysisBody = loading
     ? `
-        <section class="panel">
+        <section class="panel" id="walkthrough">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Analysis</p>
@@ -481,7 +500,7 @@ function renderApp(state: AppState): string {
       `
     : error
       ? `
-        <section class="panel">
+        <section class="panel" id="walkthrough">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Analysis</p>
@@ -493,7 +512,7 @@ function renderApp(state: AppState): string {
       `
       : analysis === null
         ? `
-          <section class="panel">
+          <section class="panel" id="walkthrough">
             <div class="panel-heading">
               <div>
                 <p class="eyebrow">Analysis</p>
@@ -583,7 +602,10 @@ function renderApp(state: AppState): string {
           </aside>
         </header>
         <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
-        <div class="hero-copy">
+      </div>
+      ${renderExhibitStrip()}
+      <main class="dashboard-grid" id="main-content" tabindex="-1">
+        <div class="panel span-two hero-copy">
           <p class="eyebrow">Attacks · ECDSA · Lattice Crypto</p>
           <p class="lead">${landingCard}</p>
           <div class="chip-row">
@@ -597,9 +619,6 @@ function renderApp(state: AppState): string {
           <p class="scenario-line">${scenarioDescription(config)}</p>
           <p class="summary-line" role="status">${summary}</p>
         </div>
-
-      </div>
-      <main class="dashboard-grid" id="main-content" tabindex="-1">
         ${renderConfigPanel(config)}
         <div id="feasibility-slot" class="span-two">${renderFeasibility(config, curveMap[config.curve] ?? secp256k1Curve, state.sweep)}</div>
         ${renderEcdsaCallout()}
@@ -609,7 +628,7 @@ function renderApp(state: AppState): string {
              leaves every `aria-controls` pointing at an id that does not exist —
              a critical `aria-valid-attr-value` failure. The loading branch
              replaces them too, so it is excluded on the same grounds. */ ''}
-        ${analysis && !error && !loading ? `<div class="span-two guided-walkthrough">
+        ${analysis && !error && !loading ? `<div class="span-two guided-walkthrough" id="walkthrough">
           <div class="panel-heading guided-heading">
             <div>
               <p class="eyebrow">Guided walkthrough</p>
@@ -622,7 +641,7 @@ function renderApp(state: AppState): string {
         ${analysisBody}
         ${renderHowItWorks(config, analysis)}
         </div>
-        <details class="history-section span-two">
+        <details class="history-section span-two" id="history">
           <summary><span class="history-eyebrow">History &amp; context</span> Real-world case studies, timeline, and related labs</summary>
           <div class="history-body">
             ${renderCaseStudies()}
@@ -883,6 +902,8 @@ export function mountApp(rootOrNull: HTMLDivElement | null, onRender?: () => voi
     if (focused instanceof HTMLElement && root.contains(focused)) {
       if (focused.dataset.preset) {
         focusSelector = `[data-preset="${CSS.escape(focused.dataset.preset)}"]`;
+      } else if (focused.matches('.exhibit-strip a')) {
+        focusSelector = `.exhibit-strip a[href="${CSS.escape(focused.getAttribute('href') ?? '')}"]`;
       } else if (focused.closest('#attack-config-form')) {
         const name = focused.getAttribute('name');
         focusSelector = name
