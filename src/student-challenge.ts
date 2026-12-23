@@ -1,3 +1,4 @@
+import { addNativeKitNotice } from './native-kit-notice';
 import 'crypto-lab-hidden-bit/experiments/style.css';
 import {
   mountStudentWorkspace,
@@ -97,7 +98,7 @@ export const rfc6979Signer: StudentExercise<Uint8Array> = {
   },
   card: {
     construction:
-      'The same signer, now with nonces made by RFC 6979: k comes from HMAC-SHA-256 of the private key and the hash of the message. No bit of k is known, so oracle.info() says that leaked_bits is 0.',
+      'The same signer now uses the RFC 6979 HMAC-based generator, seeded with the encoded private key and processed message hash. The model supplies no nonce bits, so oracle.info() reports leaked_bits as 0. Deterministic signing still needs side-channel defenses.',
     game: `The same oracle and the same rules. Run your program from the first exercise. If it reads leaked_bits from oracle.info(), it builds the lattice for 0 known bits.`,
     budget: BUDGET,
     predict: 'Before you run anything, decide how often your program wins now, and why more signatures cannot help.',
@@ -151,6 +152,7 @@ export function mountNonceLatticeChallenge(panel: HTMLElement): StudentWorkspace
     pythonKit: { href: 'nonce-lattice-python-kit.zip', label: 'Download the Python kit' },
     exportFilename: 'nonce-lattice-challenge.json',
     onMount: (mounted) => {
+      addNativeKitNotice(mounted);
       // The worked program prints the time of the reduction. The shared panel gives the box with the
       // printed text the same name as the section around it, so the box gets a name of its own.
       const printed = mounted.querySelector('#student-output');

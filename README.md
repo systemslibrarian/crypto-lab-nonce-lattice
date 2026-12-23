@@ -78,6 +78,9 @@ your own computer. It needs Python 3.10 or newer and nothing else. Its source is
 [`python/`](python/), with its own [README](python/README.md). It has its own ECDSA on secp256k1
 and a step-for-step port of the lab's LLL, which returns the same rows as the page.
 
+Run only your own or trusted Python files. The native runner executes the selected file with your
+local account’s permissions, including access to files and the network available to that account.
+
 ## What Can Go Wrong
 
 - **Nonce reuse:** signing two different messages with the same nonce k leaks the private key directly through simple algebra — the classic failure behind the 2010 Sony PlayStation 3 code-signing key recovery.

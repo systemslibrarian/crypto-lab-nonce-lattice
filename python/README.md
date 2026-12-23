@@ -4,6 +4,9 @@ This kit plays the same games as the
 [Challenge on the page](https://systemslibrarian.github.io/crypto-lab-nonce-lattice/#challenge),
 on your own computer. You need Python 3.10 or newer. There is nothing to install.
 
+Run only your own or trusted Python files. The native runner executes the selected file with your
+local account’s permissions, including access to files and the network available to that account.
+
 ## Start here
 
 1. Open `starters/leaky_signer.py` and read it. It already asks for 9 signatures and turns the
