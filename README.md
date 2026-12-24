@@ -144,7 +144,7 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 
 - **59 unit tests**, 11 of them for the Challenge. They include the published RFC 6979
   appendix A.2.5 signatures on P-256.
-- **11 tests for the Python kit**, which has its own separate Python version of the game.
+- **18 tests for the Python kit**, which has its own separate Python version of the game.
 - **42 browser tests**, 14 of them for the Challenge. They run real Python in the page, and the
   accessibility gate also checks the panel after a finished run and after an error.
 - **54 deliberate mistakes** in the rules of the Challenge, applied one at a time. Each one

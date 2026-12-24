@@ -5,6 +5,10 @@
     python3 run_game.py solutions/<exercise>.py --trials 20
 
 The exercise is read from the file name. Add --exercise to choose it yourself.
+
+As on the page, your program runs in its own Python process. It gets an `oracle` with
+the methods of this game and nothing else, and it may use 4 seconds for each game. The
+first broken rule ends the whole run and never counts as a win or a loss.
 """
 
 import argparse
@@ -17,13 +21,20 @@ from pathlib import Path
 
 import oracle as lab
 from labkit import helpers
+from labkit.separate_process import GameStopped, Runner, child_main
 
 ENTRY_POINTS = ("adversary", "forge", "recover", "predict", "build_input", "attack")
+TIME_LIMIT = 4.0  # seconds in one game, as on the page; the kit does not count the time inside the oracle
 
 
 def load_program(path):
+    """Load a program into this process. The kit's own tests do this; main() does not."""
+    return load_source(Path(path).read_text(encoding="utf-8"), path)
+
+
+def load_source(source, path):
     """Compile the program once. Every game then runs it again from a fresh start."""
-    code = compile(Path(path).read_text(encoding="utf-8"), str(path), "exec")
+    code = compile(source, str(path), "exec")
 
     def start():
         namespace = {"__name__": "__student__"}
@@ -81,6 +92,11 @@ def as_sent(value, depth=0):
     raise TypeError(f"The lab cannot send a value of type {type(value).__name__}. Use bytes, int, str, list or dict.")
 
 
+def public_methods(game):
+    """The names of the methods that your program may call."""
+    return [name for name in dir(game) if not name.startswith("_") and name != "finish" and callable(getattr(game, name))]
+
+
 def open_oracle(game, awaited=False):
     """Return the `oracle` that your program receives, and a list of the errors it causes.
 
@@ -88,7 +104,7 @@ def open_oracle(game, awaited=False):
     broken rule ends the game, even when your program catches the error. A program that
     starts with "async def" gets methods to await.
     """
-    names = [name for name in dir(game) if not name.startswith("_") and name != "finish" and callable(getattr(game, name))]
+    names = public_methods(game)
     errors = []
 
     class Oracle:
@@ -123,9 +139,8 @@ def open_oracle(game, awaited=False):
     return Oracle(), errors
 
 
-def play(program, exercise):
-    """Play one fresh game and return its result."""
-    game = lab.create_game(exercise)
+def answer_of(program, game):
+    """Run the program once against this game and return its answer, as the page sends it."""
     oracle, errors = open_oracle(game, awaited=inspect.iscoroutinefunction(program))
     try:
         if program.__name__ == "build_input" and not inspect.signature(program).parameters:
@@ -142,7 +157,18 @@ def play(program, exercise):
     if program.__name__ == "forge" and isinstance(answer, tuple) and len(answer) == 2:
         if not all(isinstance(value, bytes) for value in answer):
             raise TypeError("forge(oracle) must return tuple[bytes, bytes]: (message, tag).")
-    return game.finish(as_sent(answer))
+    return as_sent(answer)
+
+
+def play(program, exercise):
+    """Play one fresh game in this process and return its result. For the kit's own tests."""
+    game = lab.create_game(exercise)
+    return game.finish(answer_of(program, game))
+
+
+def open_runner(source, path="<your program>", time_limit=TIME_LIMIT):
+    """Start the separate process that runs this program. The games stay here."""
+    return Runner(__file__, source, path, time_limit, public_methods, as_sent, lambda game, answer: game.finish(answer))
 
 
 def wilson(wins, trials):
@@ -161,21 +187,32 @@ def main(argv=None):
     parser.add_argument("--exercise", choices=lab.EXERCISES, help="which game to play")
     parser.add_argument("--trials", type=int, default=10, help="how many fresh games to play (default 10)")
     args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):  # a message with an unusual character must not stop the run
+        sys.stdout.reconfigure(errors="backslashreplace")
     if not 1 <= args.trials <= 10_000:
         parser.error("--trials must be from 1 to 10000")
 
     exercise = choose_exercise(args.program, args.exercise)
-    start = load_program(args.program)
-    wins = 0
-    for number in range(1, args.trials + 1):
-        result = play(start(), exercise)
-        wins += bool(result.won)
-        if args.trials <= 20:
-            print(f"game {number}: {'WIN ' if result.won else 'loss'}  {result.title} ({result.detail})")
+    source = args.program.read_text(encoding="utf-8")
+    wins, number = 0, 1
+    try:
+        with open_runner(source, args.program) as runner:
+            for number in range(1, args.trials + 1):
+                result = runner.play(lab.create_game(exercise))
+                wins += bool(result.won)
+                if args.trials <= 20:
+                    print(f"game {number}: {'WIN ' if result.won else 'loss'}  {result.title} ({result.detail})")
+    except GameStopped as stop:
+        print(f"game {number} stopped: {stop}")
+        print("The run ends here, as on the page. A stopped game is not a win and not a loss.")
+        return 1
     low, high = wilson(wins, args.trials)
     print(f"{exercise}: {wins}/{args.trials} wins, success rate {wins / args.trials:.2f}, 95% interval {low:.2f} to {high:.2f}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if sys.argv[1:] == ["--child"]:
+        child_main(load_source, answer_of)
+    else:
+        sys.exit(main())
