@@ -587,7 +587,7 @@ function renderApp(state: AppState): string {
     : '';
 
   return `
-    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <a class="skip-link" href="#main-content">Skip to the lesson panels</a>
     <div class="app-shell">
       <div class="hero">
         <header class="cl-hero">
@@ -604,7 +604,7 @@ function renderApp(state: AppState): string {
         <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
       </div>
       ${renderExhibitStrip()}
-      <main class="dashboard-grid" id="main-content" tabindex="-1">
+      <div class="dashboard-grid" id="main-content" tabindex="-1">
         <div class="panel span-two hero-copy">
           <p class="eyebrow">Attacks · ECDSA · Lattice Crypto</p>
           <p class="lead">${landingCard}</p>
@@ -650,7 +650,7 @@ function renderApp(state: AppState): string {
           </div>
         </details>
         ${metaPanel}
-      </main>
+      </div>
     </div>
   `;
 }
