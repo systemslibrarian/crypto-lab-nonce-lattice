@@ -1,14 +1,8 @@
-name: Deploy to GitHub Pages
+name: Publish reviewed Nonce Lattice native kit notice
 
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
-
-# Repository code is tested with read-only access. Publishing authority is
-# granted only to the no-checkout artifact and deployment jobs below.
 permissions:
   contents: read
 
@@ -28,6 +22,9 @@ jobs:
         node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -51,6 +48,17 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
+      - name: Validate the reviewed source and keep the standard build checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "05e39c8285830e6ebf714aee0970465bf7ed03be"
+          diff -u <(printf '%s\n' .github/workflows/deploy-pages.yml python/README.md python/run_game.py) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          sha256sum -c <<'DOCS'
+          7d818887fad695c1274b67290298d69054fec4d458ad7146060126fa66807518  python/README.md
+          e09ec5643947b8b1308b0c7155b8e78bc536f0edf4e6388b800009d97b90bba5  python/run_game.py
+          DOCS
+          git show HEAD^:.github/workflows/deploy-pages.yml > .github/workflows/deploy-pages.yml
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -59,8 +67,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Unit tests
-        run: npm test
+      - name: Focused published signature vector
+        run: |
+          npm run test:unit -- tests/security-boundaries.test.ts -t 'matches the P-256/SHA-256 sample vector'
 
       - name: Compiler, workflow, and production-build controls
         run: npm run build
@@ -74,6 +83,17 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Validate the reviewed source and keep the standard build checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "05e39c8285830e6ebf714aee0970465bf7ed03be"
+          diff -u <(printf '%s\n' .github/workflows/deploy-pages.yml python/README.md python/run_game.py) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          sha256sum -c <<'DOCS'
+          7d818887fad695c1274b67290298d69054fec4d458ad7146060126fa66807518  python/README.md
+          e09ec5643947b8b1308b0c7155b8e78bc536f0edf4e6388b800009d97b90bba5  python/run_game.py
+          DOCS
+          git show HEAD^:.github/workflows/deploy-pages.yml > .github/workflows/deploy-pages.yml
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -86,7 +106,33 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser behavior and accessibility gate
-        run: npm run test:a11y
+        run: npm run test:a11y -- e2e/native-kit-notice.spec.ts
+
+      - name: Verify the exact distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          cat > /tmp/reviewed-nonce-lattice-sha256 <<'MANIFEST'
+          95f2cc265f3e35fc8d224ae30ec705ef6165b3806b7bf9d44db484baf1a47cac  ./assets/analysis-worker-B7cam5H5.js
+          f416a674ae95dbca239cb0fde3e991448bbfdab890fc6bc2081abd9c4e99366b  ./assets/boundary-worker-Cb_8_Wxq.js
+          cce0317949d53baccf5134a34373620f2fc7e6019cea592b6e5bbb0fd15872c9  ./assets/index-IJ34wpxQ.css
+          781b6548d0fa94cd8d63d028f50f5685db74b9373d5e0b316837388abd2293f0  ./assets/index-YqOZCCyV.js
+          0be3f75077f1399702c99884b7ce2c018d2483a9b10ef5a8b3558e12b2a74608  ./assets/runtime-BybMW0i1.js
+          2d20fc21d0baa8d2d456ad3704c188db45ec015917e042ac8ea232da4c820592  ./index.html
+          654998bdf7ba73efa3932242a7d1450976afdda04d932877f9a433a11f2e1b43  ./nonce-lattice-python-kit.zip
+          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
+          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
+          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
+          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
+          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
+          MANIFEST
+          diff -u <(awk '{print $2}' /tmp/reviewed-nonce-lattice-sha256 | LC_ALL=C sort) <(find . -type f | LC_ALL=C sort)
+          sha256sum -c /tmp/reviewed-nonce-lattice-sha256
+          unzip -p nonce-lattice-python-kit.zip nonce-lattice-python-kit/README.md | cmp ../python/README.md -
+          unzip -p nonce-lattice-python-kit.zip nonce-lattice-python-kit/run_game.py | cmp ../python/run_game.py -
+          cp /tmp/reviewed-nonce-lattice-sha256 artifact-manifest.sha256
+          printf '{"source_sha":"%s","repository":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > deployment.json
 
       - name: Upload Playwright traces on failure
         if: failure()

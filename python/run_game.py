@@ -6,9 +6,11 @@
 
 The exercise is read from the file name. Add --exercise to choose it yourself.
 
-As on the page, your program runs in its own Python process. It gets an `oracle` with
-the methods of this game and nothing else, and it may use 4 seconds for each game. The
-first broken rule ends the whole run and never counts as a win or a loss.
+Your program runs in a separate Python process. The runner holds the game
+state and exposes its classroom oracle methods. The selected file keeps your
+local account's file and network permissions. Run only your own or trusted
+Python files. You have 4 seconds per game. The first broken rule ends the
+run and is excluded from the win and loss counts.
 """
 
 import argparse
