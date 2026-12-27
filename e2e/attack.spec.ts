@@ -305,7 +305,7 @@ test('PS3 preset: both signatures share r, and the two-line algebra yields the k
 // Failure paths — every way the page can say "no"
 // ---------------------------------------------------------------------------
 
-test('RFC 6979 defender: the attack fails cleanly and says why', async ({ page }) => {
+test('RFC 6979 defender: reports ordinary verification and skipped lattice work', async ({ page }) => {
   await openApp(page);
   await runPreset(page, 'defender');
 
@@ -313,17 +313,17 @@ test('RFC 6979 defender: the attack fails cleanly and says why', async ({ page }
     'This control supplies no nonce bits',
   );
   await expect(page.locator('.scenario-line')).toContainText('Deterministic signing still needs side-channel defenses');
-  await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
+  await expect(page.locator('.summary-line')).toContainText('Signatures verified. Lattice recovery skipped');
 
   await expect(page.locator('.pipeline-step.done')).toHaveCount(2);
   await expect(page.locator('.pipeline-step').filter({ hasText: 'Skipped' })).toHaveCount(3);
 
   const extract = await step(page, 'extract');
   const banner = extract.locator('.recovery-banner');
-  await expect(banner).toHaveClass(/failure/);
-  await expect(banner).toContainText('KEY NOT RECOVERED');
-  expect(await keyCard(extract, 'Recovered Key')).toBe('not recovered');
-  await expect(extract.locator('.key-card', { hasText: 'Validation' })).toContainText('no match');
+  await expect(banner).toHaveClass(/skipped/);
+  await expect(banner).toContainText('LATTICE RECOVERY SKIPPED');
+  expect(await keyCard(extract, 'Recovered Key')).toBe('no candidate available');
+  await expect(extract.locator('.key-card', { hasText: 'Validation' })).toContainText('No candidate to compare');
   // Nothing was recovered, so there is no byte grid to celebrate.
   await expect(extract.locator('.key-compare')).toHaveCount(0);
   await expect(extract.locator('.key-byte')).toHaveCount(0);

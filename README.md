@@ -111,7 +111,8 @@ npm run dev
 
 The analysis strip marks completed steps from the returned evidence. The
 RFC 6979 control supplies no nonce bits and skips lattice construction,
-reduction, and extraction. Leak size and fixed-prefix controls are inactive
+reduction, and extraction. The result reports signature verification separately
+from the skipped lattice work. Leak size and fixed-prefix controls are inactive
 while this mode is selected.
 The repeated-nonce scenario uses its own check and skips the lattice steps.
 

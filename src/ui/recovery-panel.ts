@@ -9,6 +9,7 @@ export interface RecoveryPanelData {
   byteMatch: boolean;
   verificationPassed: boolean;
   trace: AttackTrace;
+  latticeRecoverySkipped?: boolean;
 }
 
 function renderKeyCompare(actual: string, recovered: string | null): string {
@@ -53,9 +54,14 @@ function renderKeyCompare(actual: string, recovered: string | null): string {
 export function renderRecoveryPanel(data: RecoveryPanelData): string {
   const actualHex = formatScalar(data.actualKey, data.curve.orderBytes);
   const recoveredHex = data.recoveredKey === null ? null : formatScalar(data.recoveredKey, data.curve.orderBytes);
-  const recovered = recoveredHex ?? 'not recovered';
-  const statusClass = data.byteMatch ? 'success' : 'failure';
-  const statusText = data.byteMatch ? '✓ PRIVATE KEY RECOVERED' : '✗ ANALYSIS COMPLETE — KEY NOT RECOVERED';
+  const recovered = recoveredHex ?? (data.latticeRecoverySkipped ? 'no candidate available' : 'not recovered');
+  const statusClass = data.latticeRecoverySkipped ? 'skipped' : data.byteMatch ? 'success' : 'failure';
+  const statusText = data.latticeRecoverySkipped
+    ? 'LATTICE RECOVERY SKIPPED'
+    : data.byteMatch ? '✓ PRIVATE KEY RECOVERED' : '✗ ANALYSIS COMPLETE — KEY NOT RECOVERED';
+  const keyValidation = data.latticeRecoverySkipped
+    ? 'No candidate to compare'
+    : data.byteMatch ? 'byte-for-byte match ✓' : 'no match';
   const diagnostics = data.trace.diagnostics.map((line) => `<li>${line}</li>`).join('');
 
   return `
@@ -87,7 +93,7 @@ export function renderRecoveryPanel(data: RecoveryPanelData): string {
         </article>
         <article class="key-card">
           <p class="eyebrow">Validation</p>
-          <strong>${data.byteMatch ? 'byte-for-byte match ✓' : 'no match'}</strong>
+          <strong>${keyValidation}</strong>
           <span>${data.verificationPassed ? 'all signatures verify ✓' : 'verification mismatch detected'}</span>
         </article>
       </div>

@@ -475,6 +475,8 @@ function renderExhibitStrip(): string {
 function renderApp(state: AppState): string {
   const { config, analysis, loading, error } = state;
   const activeStep = state.activeStep;
+  const latticeRecoverySkipped = config.leakMode === 'rfc6979' &&
+    analysis?.recovery.trace.mode === 'embedding' && analysis.recovery.recoveredKey === null;
 
   const summary = loading
     ? `<span class="loading-label"><span class="spinner"></span> Running analysis… <span class="elapsed-badge" id="elapsed-badge">${state.elapsedMs > 0 ? state.elapsedMs + ' ms' : '0 ms'}</span></span>`
@@ -482,9 +484,11 @@ function renderApp(state: AppState): string {
       ? `Analysis failed: ${escapeHtml(error)}`
       : analysis === null
         ? 'Choose a preset or submit parameters to run the attack.'
-        : analysis.byteMatch
-          ? `Attack recovered the exact signing key in ${analysis.elapsedMs} ms.`
-          : 'Analysis complete: no matching key recovered for this run.';
+        : latticeRecoverySkipped
+          ? `${analysis.verificationPassed ? 'Signatures verified.' : 'Signature verification did not pass.'} Lattice recovery skipped because this control supplied no nonce bits.`
+          : analysis.byteMatch
+            ? `Attack recovered the exact signing key in ${analysis.elapsedMs} ms.`
+            : 'Analysis complete: no matching key recovered for this run.';
   const landingCard = 'Recover ECDSA private keys from partial nonce leakage — real signatures, real LLL lattice reduction, real byte-for-byte key recovery.';
   const analysisBody = loading
     ? `
@@ -547,6 +551,7 @@ function renderApp(state: AppState): string {
                 byteMatch: analysis.byteMatch,
                 verificationPassed: analysis.verificationPassed,
                 trace: analysis.recovery.trace,
+                latticeRecoverySkipped,
               }) + renderNonceReuseDerivation(analysis),
             ),
           ].join('');

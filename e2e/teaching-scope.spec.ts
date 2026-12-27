@@ -287,7 +287,7 @@ test('guided tabs support keyboard navigation and an unconfirmed result does not
   await expect(diagnosis).toContainText('The nonce-reuse check did not confirm a matching key');
 
   await page.getByRole('button', { name: /Defender/ }).click();
-  await expect(page.locator('.summary-line')).toContainText('no matching key recovered');
+  await expect(page.locator('.summary-line')).toContainText('Lattice recovery skipped');
   await page.locator('[data-step-tab="build"]').click();
   await expect(diagnosis).toContainText('no side-channel nonce bits');
 });
