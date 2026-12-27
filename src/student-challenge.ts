@@ -41,7 +41,7 @@ const NOTES = [
   'oracle.reduce runs the same LLL as the “Reduce” step above, with δ = 3/4. It returns a basis of the same lattice, with shorter rows when it can find them.',
 ];
 
-const SUCCESS = `Success is the share of fresh games you won. A game counts as won only when the 32 bytes are the private key, so that d·G is the signer’s public key, and your program asked for at most ${WIN_SIGNATURES} signatures. A program without the lattice idea has about 1 chance in 2^250 per game. The result is about this lab’s toy signer, which leaks nonce bits on purpose.`;
+const SUCCESS = `Success is the share of fresh games you won. A game counts as won only when the 32 bytes are the private key, so that d·G is the signer’s public key, and your program asked for at most ${WIN_SIGNATURES} signatures. There are about 2^256 possible keys. A program that only guesses can test ${CHECK_LIMIT} of them with oracle.check(), so it wins about 1 game in 2^250. The result is about this lab’s toy signer, which leaks nonce bits on purpose.`;
 
 const NGUYEN_SHPARLINSKI = {
   href: 'https://doi.org/10.1023/A:1025436905711',

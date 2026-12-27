@@ -88,6 +88,8 @@ describe('Nonce Lattice Challenge', () => {
   it('pins the limits and what info() discloses', async () => {
     expect([LEAKED_BITS, SIGN_LIMIT, WIN_SIGNATURES, INFO_LIMIT, REDUCE_LIMIT, CHECK_LIMIT]).toEqual([32, 12, 9, 8, 3, 64]);
     expect([MIN_ROWS, MAX_ROWS, MAX_DIGITS, KEY_BYTES]).toEqual([2, 14, 150, 32]);
+    // The page says that a program that only guesses wins about 1 game in 2^250.
+    expect(2 ** 256 / CHECK_LIMIT).toBe(2 ** 250);
     expect(await info(fixedGame())).toEqual({
       curve: 'secp256k1', order: fixture.order, leaked_bits: 32, public_key: fixedPublic,
     });
